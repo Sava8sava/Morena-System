@@ -87,7 +87,15 @@ repeticao
     ;
 
 chamada
-    : ID ABRE_PARENTESE argumentos? FECHA_PARENTESE
+    : nomeChamada ABRE_PARENTESE argumentos? FECHA_PARENTESE
+    ;
+
+nomeChamada
+    : ID
+    | INTEIRO
+    | REAL
+    | TEXTO
+    | LOGICO
     ;
 
 argumentos

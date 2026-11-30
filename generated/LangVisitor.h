@@ -73,6 +73,8 @@ public:
 
     virtual std::any visitChamada(LangParser::ChamadaContext *context) = 0;
 
+    virtual std::any visitNomeChamada(LangParser::NomeChamadaContext *context) = 0;
+
     virtual std::any visitArgumentos(LangParser::ArgumentosContext *context) = 0;
 
     virtual std::any visitExpressao(LangParser::ExpressaoContext *context) = 0;

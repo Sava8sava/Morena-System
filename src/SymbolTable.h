@@ -12,11 +12,13 @@ struct VariableSymbol {
   bool immutable = false;
   bool global = false;
   std::size_t declarationLine = 0;
+  bool read = false;
+  bool parameter = false;
 };
 
 struct FunctionSymbol {
   std::vector<Type> parameters;
-  Type result;
+  Type result = Type::nothing();
   std::size_t declarationLine = 0;
 };
 
@@ -36,12 +38,25 @@ class SymbolTable {
     return scopes.back().emplace(name, std::move(symbol)).second;
   }
 
+  VariableSymbol* findVariable(const std::string& name) {
+    for (auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope) {
+      auto found = scope->find(name);
+      if (found != scope->end()) return &found->second;
+    }
+    return nullptr;
+  }
+
   const VariableSymbol* findVariable(const std::string& name) const {
     for (auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope) {
       auto found = scope->find(name);
       if (found != scope->end()) return &found->second;
     }
     return nullptr;
+  }
+
+  VariableSymbol* findInCurrentScope(const std::string& name) {
+    auto found = scopes.back().find(name);
+    return found == scopes.back().end() ? nullptr : &found->second;
   }
 
   const VariableSymbol* findInCurrentScope(const std::string& name) const {
@@ -56,5 +71,9 @@ class SymbolTable {
   const FunctionSymbol* findFunction(const std::string& name) const {
     auto found = functions.find(name);
     return found == functions.end() ? nullptr : &found->second;
+  }
+
+  void markRead(const std::string& name) {
+    if (auto* symbol = findVariable(name)) symbol->read = true;
   }
 };

@@ -44,8 +44,35 @@ Entre as construções da gramática estão:
 
 ## Regras semânticas
 
-As regras semânticas completas são as da especificação `MS_especificacao.pdf`,
-incluindo compatibilidade exata de tipos, escopos, imutabilidade, avaliação,
-verificação de retornos, uso de locais e diagnósticos. A análise semântica e a
-tradução LLVM são etapas de implementação; esta gramática, isoladamente, não
-valida essas regras.
+As verificações semânticas são feitas após a análise sintática e seguem
+`MS_especificacao.pdf`:
+
+- Registros só podem usar tipos já declarados; nomes de registro identificam
+  tipos distintos. Campos e nomes declarados no mesmo escopo não se repetem.
+- Vetores exigem tamanho literal positivo. Tipos de vetores são compatíveis
+  somente quando elemento e tamanho coincidem; tipos compostos não podem ser
+  usados em operações que aceitam apenas tipos básicos.
+- Uma inicialização ou atribuição exige igualdade exata entre os tipos. Não há
+  conversão implícita. Inicializadores globais só podem usar literais,
+  operadores, conversões permitidas, construções compostas e constantes globais
+  declaradas anteriormente.
+- Escopos locais podem sombrear escopos externos. O próprio nome ainda não está
+  visível durante seu inicializador. `fixo` impede atribuição ao valor e a
+  qualquer campo ou elemento contido nele.
+- Operadores verificam tipo e aridade segundo a tabela de operadores da
+  especificação. Chamadas verificam nome, quantidade e tipos dos argumentos;
+  `mostrar` aceita zero ou mais argumentos básicos.
+- Condições de `quando` e `durante` são lógicas. `pare` e `prossiga` só ocorrem
+  dentro de laços. `devolva` só aparece em tarefas e deve corresponder ao tipo
+  declarado; tarefas com resultado precisam garantir retorno em todos os
+  caminhos estruturais.
+- Cada variável ou constante local precisa ser lida. Parâmetros e globais são
+  dispensados dessa regra. Índices constantes diretamente literais são
+  verificados contra os limites do vetor.
+- Falhas de compilação reportam o primeiro erro encontrado com sua linha; o
+  executável não deve ser gerado quando houver erro.
+
+`src/semanticAnalyzer.h` implementa essas verificações sobre a árvore ANTLR.
+`tests/run_semantic_tests.sh` executa testes de aceitação e rejeição da análise.
+Esta etapa ainda não cobre a tradução para LLVM nem todas as verificações
+numéricas em tempo de compilação/execução.

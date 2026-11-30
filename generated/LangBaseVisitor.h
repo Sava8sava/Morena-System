@@ -123,6 +123,10 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitNomeChamada(LangParser::NomeChamadaContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitArgumentos(LangParser::ArgumentosContext *ctx) override {
     return visitChildren(ctx);
   }

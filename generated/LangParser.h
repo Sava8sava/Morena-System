@@ -30,11 +30,11 @@ public:
     RuleInicializadorGlobal = 4, RuleTarefa = 5, RuleParametros = 6, RuleParametro = 7, 
     RuleTipoRetorno = 8, RuleTipo = 9, RuleInicio = 10, RuleBloco = 11, 
     RuleSentenca = 12, RuleDeclaracaoLocal = 13, RuleAtribuicao = 14, RuleDestino = 15, 
-    RuleCondicional = 16, RuleRepeticao = 17, RuleChamada = 18, RuleArgumentos = 19, 
-    RuleExpressao = 20, RuleOuExpressao = 21, RuleEExpressao = 22, RuleIgualdade = 23, 
-    RuleComparacao = 24, RuleAditiva = 25, RuleMultiplicativa = 26, RuleUnaria = 27, 
-    RulePostfix = 28, RulePrimario = 29, RuleVetorLiteral = 30, RuleConstrucaoRegistro = 31, 
-    RuleCampoConstruido = 32
+    RuleCondicional = 16, RuleRepeticao = 17, RuleChamada = 18, RuleNomeChamada = 19, 
+    RuleArgumentos = 20, RuleExpressao = 21, RuleOuExpressao = 22, RuleEExpressao = 23, 
+    RuleIgualdade = 24, RuleComparacao = 25, RuleAditiva = 26, RuleMultiplicativa = 27, 
+    RuleUnaria = 28, RulePostfix = 29, RulePrimario = 30, RuleVetorLiteral = 31, 
+    RuleConstrucaoRegistro = 32, RuleCampoConstruido = 33
   };
 
   explicit LangParser(antlr4::TokenStream *input);
@@ -73,6 +73,7 @@ public:
   class CondicionalContext;
   class RepeticaoContext;
   class ChamadaContext;
+  class NomeChamadaContext;
   class ArgumentosContext;
   class ExpressaoContext;
   class OuExpressaoContext;
@@ -494,7 +495,7 @@ public:
   public:
     ChamadaContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
-    antlr4::tree::TerminalNode *ID();
+    NomeChamadaContext *nomeChamada();
     antlr4::tree::TerminalNode *ABRE_PARENTESE();
     antlr4::tree::TerminalNode *FECHA_PARENTESE();
     ArgumentosContext *argumentos();
@@ -505,6 +506,23 @@ public:
   };
 
   ChamadaContext* chamada();
+
+  class  NomeChamadaContext : public antlr4::ParserRuleContext {
+  public:
+    NomeChamadaContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *ID();
+    antlr4::tree::TerminalNode *INTEIRO();
+    antlr4::tree::TerminalNode *REAL();
+    antlr4::tree::TerminalNode *TEXTO();
+    antlr4::tree::TerminalNode *LOGICO();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  NomeChamadaContext* nomeChamada();
 
   class  ArgumentosContext : public antlr4::ParserRuleContext {
   public:

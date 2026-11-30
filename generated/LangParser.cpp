@@ -55,10 +55,10 @@ void langParserInitialize() {
       "programa", "declaracaoRegistro", "campo", "declaracaoGlobal", "inicializadorGlobal", 
       "tarefa", "parametros", "parametro", "tipoRetorno", "tipo", "inicio", 
       "bloco", "sentenca", "declaracaoLocal", "atribuicao", "destino", "condicional", 
-      "repeticao", "chamada", "argumentos", "expressao", "ouExpressao", 
-      "eExpressao", "igualdade", "comparacao", "aditiva", "multiplicativa", 
-      "unaria", "postfix", "primario", "vetorLiteral", "construcaoRegistro", 
-      "campoConstruido"
+      "repeticao", "chamada", "nomeChamada", "argumentos", "expressao", 
+      "ouExpressao", "eExpressao", "igualdade", "comparacao", "aditiva", 
+      "multiplicativa", "unaria", "postfix", "primario", "vetorLiteral", 
+      "construcaoRegistro", "campoConstruido"
     },
     std::vector<std::string>{
       "", "'registro'", "'tarefa'", "'inicio'", "'devolva'", "'quando'", 
@@ -82,128 +82,130 @@ void langParserInitialize() {
     }
   );
   static const int32_t serializedATNSegment[] = {
-  	4,1,53,368,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
+  	4,1,53,372,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
   	7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,14,7,
   	14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,7,20,2,21,7,
   	21,2,22,7,22,2,23,7,23,2,24,7,24,2,25,7,25,2,26,7,26,2,27,7,27,2,28,7,
-  	28,2,29,7,29,2,30,7,30,2,31,7,31,2,32,7,32,1,0,5,0,68,8,0,10,0,12,0,71,
-  	9,0,1,0,5,0,74,8,0,10,0,12,0,77,9,0,1,0,5,0,80,8,0,10,0,12,0,83,9,0,1,
-  	0,1,0,1,0,1,1,1,1,1,1,1,1,4,1,92,8,1,11,1,12,1,93,1,1,1,1,1,2,1,2,1,2,
-  	1,2,1,2,1,3,3,3,104,8,3,1,3,3,3,107,8,3,1,3,1,3,1,3,1,3,1,3,1,4,1,4,1,
-  	4,1,5,1,5,1,5,1,5,3,5,121,8,5,1,5,1,5,1,5,1,5,1,5,1,6,1,6,1,6,5,6,131,
-  	8,6,10,6,12,6,134,9,6,1,7,1,7,1,7,1,7,1,8,1,8,3,8,142,8,8,1,9,1,9,1,9,
-  	1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,3,9,156,8,9,1,10,1,10,1,10,1,11,1,
-  	11,5,11,163,8,11,10,11,12,11,166,9,11,1,11,1,11,1,12,1,12,1,12,1,12,1,
-  	12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,
-  	12,1,12,1,12,1,12,1,12,1,12,3,12,194,8,12,1,12,3,12,197,8,12,1,13,1,13,
-  	1,13,3,13,202,8,13,1,13,3,13,205,8,13,1,13,1,13,1,13,1,13,1,14,1,14,1,
-  	14,1,14,1,15,1,15,1,15,1,15,1,15,1,15,1,15,5,15,222,8,15,10,15,12,15,
-  	225,9,15,1,16,1,16,1,16,1,16,1,16,1,16,1,16,1,16,5,16,235,8,16,10,16,
-  	12,16,238,9,16,1,16,1,16,3,16,242,8,16,1,17,1,17,1,17,1,17,1,18,1,18,
-  	1,18,3,18,251,8,18,1,18,1,18,1,19,1,19,1,19,5,19,258,8,19,10,19,12,19,
-  	261,9,19,1,20,1,20,1,21,1,21,1,21,5,21,268,8,21,10,21,12,21,271,9,21,
-  	1,22,1,22,1,22,5,22,276,8,22,10,22,12,22,279,9,22,1,23,1,23,1,23,3,23,
-  	284,8,23,1,24,1,24,1,24,3,24,289,8,24,1,25,1,25,1,25,5,25,294,8,25,10,
-  	25,12,25,297,9,25,1,26,1,26,1,26,5,26,302,8,26,10,26,12,26,305,9,26,1,
-  	27,1,27,1,27,3,27,310,8,27,1,28,1,28,1,28,1,28,1,28,1,28,1,28,5,28,319,
-  	8,28,10,28,12,28,322,9,28,1,29,1,29,1,29,1,29,1,29,1,29,1,29,1,29,1,29,
-  	1,29,1,29,1,29,1,29,3,29,337,8,29,1,30,1,30,1,30,1,30,5,30,343,8,30,10,
-  	30,12,30,346,9,30,1,30,1,30,1,31,1,31,1,31,1,31,1,31,5,31,355,8,31,10,
-  	31,12,31,358,9,31,3,31,360,8,31,1,31,1,31,1,32,1,32,1,32,1,32,1,32,0,
-  	0,33,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,
-  	46,48,50,52,54,56,58,60,62,64,0,7,2,0,22,22,24,24,2,0,21,21,23,23,1,0,
-  	27,28,2,0,29,30,36,37,1,0,31,32,1,0,33,35,2,0,20,20,31,32,387,0,69,1,
-  	0,0,0,2,87,1,0,0,0,4,97,1,0,0,0,6,103,1,0,0,0,8,113,1,0,0,0,10,116,1,
-  	0,0,0,12,127,1,0,0,0,14,135,1,0,0,0,16,141,1,0,0,0,18,155,1,0,0,0,20,
-  	157,1,0,0,0,22,160,1,0,0,0,24,196,1,0,0,0,26,201,1,0,0,0,28,210,1,0,0,
-  	0,30,214,1,0,0,0,32,226,1,0,0,0,34,243,1,0,0,0,36,247,1,0,0,0,38,254,
-  	1,0,0,0,40,262,1,0,0,0,42,264,1,0,0,0,44,272,1,0,0,0,46,280,1,0,0,0,48,
-  	285,1,0,0,0,50,290,1,0,0,0,52,298,1,0,0,0,54,309,1,0,0,0,56,311,1,0,0,
-  	0,58,336,1,0,0,0,60,338,1,0,0,0,62,349,1,0,0,0,64,363,1,0,0,0,66,68,3,
-  	2,1,0,67,66,1,0,0,0,68,71,1,0,0,0,69,67,1,0,0,0,69,70,1,0,0,0,70,75,1,
-  	0,0,0,71,69,1,0,0,0,72,74,3,6,3,0,73,72,1,0,0,0,74,77,1,0,0,0,75,73,1,
-  	0,0,0,75,76,1,0,0,0,76,81,1,0,0,0,77,75,1,0,0,0,78,80,3,10,5,0,79,78,
-  	1,0,0,0,80,83,1,0,0,0,81,79,1,0,0,0,81,82,1,0,0,0,82,84,1,0,0,0,83,81,
-  	1,0,0,0,84,85,3,20,10,0,85,86,5,0,0,1,86,1,1,0,0,0,87,88,5,1,0,0,88,89,
-  	5,51,0,0,89,91,5,45,0,0,90,92,3,4,2,0,91,90,1,0,0,0,92,93,1,0,0,0,93,
-  	91,1,0,0,0,93,94,1,0,0,0,94,95,1,0,0,0,95,96,5,46,0,0,96,3,1,0,0,0,97,
-  	98,5,51,0,0,98,99,5,38,0,0,99,100,3,18,9,0,100,101,5,40,0,0,101,5,1,0,
-  	0,0,102,104,3,8,4,0,103,102,1,0,0,0,103,104,1,0,0,0,104,106,1,0,0,0,105,
-  	107,5,11,0,0,106,105,1,0,0,0,106,107,1,0,0,0,107,108,1,0,0,0,108,109,
-  	5,51,0,0,109,110,5,38,0,0,110,111,3,18,9,0,111,112,5,40,0,0,112,7,1,0,
-  	0,0,113,114,3,40,20,0,114,115,5,25,0,0,115,9,1,0,0,0,116,117,5,2,0,0,
-  	117,118,5,51,0,0,118,120,5,41,0,0,119,121,3,12,6,0,120,119,1,0,0,0,120,
-  	121,1,0,0,0,121,122,1,0,0,0,122,123,5,42,0,0,123,124,5,26,0,0,124,125,
-  	3,16,8,0,125,126,3,22,11,0,126,11,1,0,0,0,127,132,3,14,7,0,128,129,5,
-  	39,0,0,129,131,3,14,7,0,130,128,1,0,0,0,131,134,1,0,0,0,132,130,1,0,0,
-  	0,132,133,1,0,0,0,133,13,1,0,0,0,134,132,1,0,0,0,135,136,5,51,0,0,136,
-  	137,5,38,0,0,137,138,3,18,9,0,138,15,1,0,0,0,139,142,3,18,9,0,140,142,
-  	5,17,0,0,141,139,1,0,0,0,141,140,1,0,0,0,142,17,1,0,0,0,143,156,5,12,
-  	0,0,144,156,5,13,0,0,145,156,5,14,0,0,146,156,5,15,0,0,147,148,5,16,0,
-  	0,148,149,5,43,0,0,149,150,3,18,9,0,150,151,5,39,0,0,151,152,5,49,0,0,
-  	152,153,5,44,0,0,153,156,1,0,0,0,154,156,5,51,0,0,155,143,1,0,0,0,155,
-  	144,1,0,0,0,155,145,1,0,0,0,155,146,1,0,0,0,155,147,1,0,0,0,155,154,1,
-  	0,0,0,156,19,1,0,0,0,157,158,5,3,0,0,158,159,3,22,11,0,159,21,1,0,0,0,
-  	160,164,5,45,0,0,161,163,3,24,12,0,162,161,1,0,0,0,163,166,1,0,0,0,164,
-  	162,1,0,0,0,164,165,1,0,0,0,165,167,1,0,0,0,166,164,1,0,0,0,167,168,5,
-  	46,0,0,168,23,1,0,0,0,169,170,3,26,13,0,170,171,5,40,0,0,171,197,1,0,
-  	0,0,172,173,3,28,14,0,173,174,5,40,0,0,174,197,1,0,0,0,175,176,3,40,20,
-  	0,176,177,5,25,0,0,177,178,5,10,0,0,178,179,3,36,18,0,179,180,5,40,0,
-  	0,180,197,1,0,0,0,181,182,5,10,0,0,182,183,3,36,18,0,183,184,5,40,0,0,
-  	184,197,1,0,0,0,185,197,3,32,16,0,186,197,3,34,17,0,187,188,5,8,0,0,188,
-  	197,5,40,0,0,189,190,5,9,0,0,190,197,5,40,0,0,191,193,5,4,0,0,192,194,
-  	3,40,20,0,193,192,1,0,0,0,193,194,1,0,0,0,194,195,1,0,0,0,195,197,5,40,
-  	0,0,196,169,1,0,0,0,196,172,1,0,0,0,196,175,1,0,0,0,196,181,1,0,0,0,196,
-  	185,1,0,0,0,196,186,1,0,0,0,196,187,1,0,0,0,196,189,1,0,0,0,196,191,1,
-  	0,0,0,197,25,1,0,0,0,198,199,3,40,20,0,199,200,5,25,0,0,200,202,1,0,0,
-  	0,201,198,1,0,0,0,201,202,1,0,0,0,202,204,1,0,0,0,203,205,5,11,0,0,204,
-  	203,1,0,0,0,204,205,1,0,0,0,205,206,1,0,0,0,206,207,5,51,0,0,207,208,
-  	5,38,0,0,208,209,3,18,9,0,209,27,1,0,0,0,210,211,3,40,20,0,211,212,5,
-  	25,0,0,212,213,3,30,15,0,213,29,1,0,0,0,214,223,5,51,0,0,215,216,5,47,
-  	0,0,216,222,5,51,0,0,217,218,5,43,0,0,218,219,3,40,20,0,219,220,5,44,
-  	0,0,220,222,1,0,0,0,221,215,1,0,0,0,221,217,1,0,0,0,222,225,1,0,0,0,223,
-  	221,1,0,0,0,223,224,1,0,0,0,224,31,1,0,0,0,225,223,1,0,0,0,226,227,5,
-  	5,0,0,227,228,3,40,20,0,228,236,3,22,11,0,229,230,5,6,0,0,230,231,5,5,
-  	0,0,231,232,3,40,20,0,232,233,3,22,11,0,233,235,1,0,0,0,234,229,1,0,0,
-  	0,235,238,1,0,0,0,236,234,1,0,0,0,236,237,1,0,0,0,237,241,1,0,0,0,238,
-  	236,1,0,0,0,239,240,5,6,0,0,240,242,3,22,11,0,241,239,1,0,0,0,241,242,
-  	1,0,0,0,242,33,1,0,0,0,243,244,5,7,0,0,244,245,3,40,20,0,245,246,3,22,
-  	11,0,246,35,1,0,0,0,247,248,5,51,0,0,248,250,5,41,0,0,249,251,3,38,19,
-  	0,250,249,1,0,0,0,250,251,1,0,0,0,251,252,1,0,0,0,252,253,5,42,0,0,253,
-  	37,1,0,0,0,254,259,3,40,20,0,255,256,5,39,0,0,256,258,3,40,20,0,257,255,
-  	1,0,0,0,258,261,1,0,0,0,259,257,1,0,0,0,259,260,1,0,0,0,260,39,1,0,0,
-  	0,261,259,1,0,0,0,262,263,3,42,21,0,263,41,1,0,0,0,264,269,3,44,22,0,
-  	265,266,7,0,0,0,266,268,3,44,22,0,267,265,1,0,0,0,268,271,1,0,0,0,269,
-  	267,1,0,0,0,269,270,1,0,0,0,270,43,1,0,0,0,271,269,1,0,0,0,272,277,3,
-  	46,23,0,273,274,7,1,0,0,274,276,3,46,23,0,275,273,1,0,0,0,276,279,1,0,
-  	0,0,277,275,1,0,0,0,277,278,1,0,0,0,278,45,1,0,0,0,279,277,1,0,0,0,280,
-  	283,3,48,24,0,281,282,7,2,0,0,282,284,3,48,24,0,283,281,1,0,0,0,283,284,
-  	1,0,0,0,284,47,1,0,0,0,285,288,3,50,25,0,286,287,7,3,0,0,287,289,3,50,
-  	25,0,288,286,1,0,0,0,288,289,1,0,0,0,289,49,1,0,0,0,290,295,3,52,26,0,
-  	291,292,7,4,0,0,292,294,3,52,26,0,293,291,1,0,0,0,294,297,1,0,0,0,295,
-  	293,1,0,0,0,295,296,1,0,0,0,296,51,1,0,0,0,297,295,1,0,0,0,298,303,3,
-  	54,27,0,299,300,7,5,0,0,300,302,3,54,27,0,301,299,1,0,0,0,302,305,1,0,
-  	0,0,303,301,1,0,0,0,303,304,1,0,0,0,304,53,1,0,0,0,305,303,1,0,0,0,306,
-  	307,7,6,0,0,307,310,3,54,27,0,308,310,3,56,28,0,309,306,1,0,0,0,309,308,
-  	1,0,0,0,310,55,1,0,0,0,311,320,3,58,29,0,312,313,5,47,0,0,313,319,5,51,
-  	0,0,314,315,5,43,0,0,315,316,3,40,20,0,316,317,5,44,0,0,317,319,1,0,0,
-  	0,318,312,1,0,0,0,318,314,1,0,0,0,319,322,1,0,0,0,320,318,1,0,0,0,320,
-  	321,1,0,0,0,321,57,1,0,0,0,322,320,1,0,0,0,323,337,5,49,0,0,324,337,5,
-  	48,0,0,325,337,5,50,0,0,326,337,5,18,0,0,327,337,5,19,0,0,328,337,3,36,
-  	18,0,329,337,5,51,0,0,330,337,3,60,30,0,331,337,3,62,31,0,332,333,5,41,
-  	0,0,333,334,3,40,20,0,334,335,5,42,0,0,335,337,1,0,0,0,336,323,1,0,0,
-  	0,336,324,1,0,0,0,336,325,1,0,0,0,336,326,1,0,0,0,336,327,1,0,0,0,336,
-  	328,1,0,0,0,336,329,1,0,0,0,336,330,1,0,0,0,336,331,1,0,0,0,336,332,1,
-  	0,0,0,337,59,1,0,0,0,338,339,5,43,0,0,339,344,3,40,20,0,340,341,5,39,
-  	0,0,341,343,3,40,20,0,342,340,1,0,0,0,343,346,1,0,0,0,344,342,1,0,0,0,
-  	344,345,1,0,0,0,345,347,1,0,0,0,346,344,1,0,0,0,347,348,5,44,0,0,348,
-  	61,1,0,0,0,349,350,5,51,0,0,350,359,5,45,0,0,351,356,3,64,32,0,352,353,
-  	5,39,0,0,353,355,3,64,32,0,354,352,1,0,0,0,355,358,1,0,0,0,356,354,1,
-  	0,0,0,356,357,1,0,0,0,357,360,1,0,0,0,358,356,1,0,0,0,359,351,1,0,0,0,
-  	359,360,1,0,0,0,360,361,1,0,0,0,361,362,5,46,0,0,362,63,1,0,0,0,363,364,
-  	5,51,0,0,364,365,5,38,0,0,365,366,3,40,20,0,366,65,1,0,0,0,34,69,75,81,
-  	93,103,106,120,132,141,155,164,193,196,201,204,221,223,236,241,250,259,
-  	269,277,283,288,295,303,309,318,320,336,344,356,359
+  	28,2,29,7,29,2,30,7,30,2,31,7,31,2,32,7,32,2,33,7,33,1,0,5,0,70,8,0,10,
+  	0,12,0,73,9,0,1,0,5,0,76,8,0,10,0,12,0,79,9,0,1,0,5,0,82,8,0,10,0,12,
+  	0,85,9,0,1,0,1,0,1,0,1,1,1,1,1,1,1,1,4,1,94,8,1,11,1,12,1,95,1,1,1,1,
+  	1,2,1,2,1,2,1,2,1,2,1,3,3,3,106,8,3,1,3,3,3,109,8,3,1,3,1,3,1,3,1,3,1,
+  	3,1,4,1,4,1,4,1,5,1,5,1,5,1,5,3,5,123,8,5,1,5,1,5,1,5,1,5,1,5,1,6,1,6,
+  	1,6,5,6,133,8,6,10,6,12,6,136,9,6,1,7,1,7,1,7,1,7,1,8,1,8,3,8,144,8,8,
+  	1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,1,9,3,9,158,8,9,1,10,1,10,
+  	1,10,1,11,1,11,5,11,165,8,11,10,11,12,11,168,9,11,1,11,1,11,1,12,1,12,
+  	1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,
+  	1,12,1,12,1,12,1,12,1,12,1,12,1,12,1,12,3,12,196,8,12,1,12,3,12,199,8,
+  	12,1,13,1,13,1,13,3,13,204,8,13,1,13,3,13,207,8,13,1,13,1,13,1,13,1,13,
+  	1,14,1,14,1,14,1,14,1,15,1,15,1,15,1,15,1,15,1,15,1,15,5,15,224,8,15,
+  	10,15,12,15,227,9,15,1,16,1,16,1,16,1,16,1,16,1,16,1,16,1,16,5,16,237,
+  	8,16,10,16,12,16,240,9,16,1,16,1,16,3,16,244,8,16,1,17,1,17,1,17,1,17,
+  	1,18,1,18,1,18,3,18,253,8,18,1,18,1,18,1,19,1,19,1,20,1,20,1,20,5,20,
+  	262,8,20,10,20,12,20,265,9,20,1,21,1,21,1,22,1,22,1,22,5,22,272,8,22,
+  	10,22,12,22,275,9,22,1,23,1,23,1,23,5,23,280,8,23,10,23,12,23,283,9,23,
+  	1,24,1,24,1,24,3,24,288,8,24,1,25,1,25,1,25,3,25,293,8,25,1,26,1,26,1,
+  	26,5,26,298,8,26,10,26,12,26,301,9,26,1,27,1,27,1,27,5,27,306,8,27,10,
+  	27,12,27,309,9,27,1,28,1,28,1,28,3,28,314,8,28,1,29,1,29,1,29,1,29,1,
+  	29,1,29,1,29,5,29,323,8,29,10,29,12,29,326,9,29,1,30,1,30,1,30,1,30,1,
+  	30,1,30,1,30,1,30,1,30,1,30,1,30,1,30,1,30,3,30,341,8,30,1,31,1,31,1,
+  	31,1,31,5,31,347,8,31,10,31,12,31,350,9,31,1,31,1,31,1,32,1,32,1,32,1,
+  	32,1,32,5,32,359,8,32,10,32,12,32,362,9,32,3,32,364,8,32,1,32,1,32,1,
+  	33,1,33,1,33,1,33,1,33,0,0,34,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,
+  	30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,0,8,2,0,12,15,
+  	51,51,2,0,22,22,24,24,2,0,21,21,23,23,1,0,27,28,2,0,29,30,36,37,1,0,31,
+  	32,1,0,33,35,2,0,20,20,31,32,390,0,71,1,0,0,0,2,89,1,0,0,0,4,99,1,0,0,
+  	0,6,105,1,0,0,0,8,115,1,0,0,0,10,118,1,0,0,0,12,129,1,0,0,0,14,137,1,
+  	0,0,0,16,143,1,0,0,0,18,157,1,0,0,0,20,159,1,0,0,0,22,162,1,0,0,0,24,
+  	198,1,0,0,0,26,203,1,0,0,0,28,212,1,0,0,0,30,216,1,0,0,0,32,228,1,0,0,
+  	0,34,245,1,0,0,0,36,249,1,0,0,0,38,256,1,0,0,0,40,258,1,0,0,0,42,266,
+  	1,0,0,0,44,268,1,0,0,0,46,276,1,0,0,0,48,284,1,0,0,0,50,289,1,0,0,0,52,
+  	294,1,0,0,0,54,302,1,0,0,0,56,313,1,0,0,0,58,315,1,0,0,0,60,340,1,0,0,
+  	0,62,342,1,0,0,0,64,353,1,0,0,0,66,367,1,0,0,0,68,70,3,2,1,0,69,68,1,
+  	0,0,0,70,73,1,0,0,0,71,69,1,0,0,0,71,72,1,0,0,0,72,77,1,0,0,0,73,71,1,
+  	0,0,0,74,76,3,6,3,0,75,74,1,0,0,0,76,79,1,0,0,0,77,75,1,0,0,0,77,78,1,
+  	0,0,0,78,83,1,0,0,0,79,77,1,0,0,0,80,82,3,10,5,0,81,80,1,0,0,0,82,85,
+  	1,0,0,0,83,81,1,0,0,0,83,84,1,0,0,0,84,86,1,0,0,0,85,83,1,0,0,0,86,87,
+  	3,20,10,0,87,88,5,0,0,1,88,1,1,0,0,0,89,90,5,1,0,0,90,91,5,51,0,0,91,
+  	93,5,45,0,0,92,94,3,4,2,0,93,92,1,0,0,0,94,95,1,0,0,0,95,93,1,0,0,0,95,
+  	96,1,0,0,0,96,97,1,0,0,0,97,98,5,46,0,0,98,3,1,0,0,0,99,100,5,51,0,0,
+  	100,101,5,38,0,0,101,102,3,18,9,0,102,103,5,40,0,0,103,5,1,0,0,0,104,
+  	106,3,8,4,0,105,104,1,0,0,0,105,106,1,0,0,0,106,108,1,0,0,0,107,109,5,
+  	11,0,0,108,107,1,0,0,0,108,109,1,0,0,0,109,110,1,0,0,0,110,111,5,51,0,
+  	0,111,112,5,38,0,0,112,113,3,18,9,0,113,114,5,40,0,0,114,7,1,0,0,0,115,
+  	116,3,42,21,0,116,117,5,25,0,0,117,9,1,0,0,0,118,119,5,2,0,0,119,120,
+  	5,51,0,0,120,122,5,41,0,0,121,123,3,12,6,0,122,121,1,0,0,0,122,123,1,
+  	0,0,0,123,124,1,0,0,0,124,125,5,42,0,0,125,126,5,26,0,0,126,127,3,16,
+  	8,0,127,128,3,22,11,0,128,11,1,0,0,0,129,134,3,14,7,0,130,131,5,39,0,
+  	0,131,133,3,14,7,0,132,130,1,0,0,0,133,136,1,0,0,0,134,132,1,0,0,0,134,
+  	135,1,0,0,0,135,13,1,0,0,0,136,134,1,0,0,0,137,138,5,51,0,0,138,139,5,
+  	38,0,0,139,140,3,18,9,0,140,15,1,0,0,0,141,144,3,18,9,0,142,144,5,17,
+  	0,0,143,141,1,0,0,0,143,142,1,0,0,0,144,17,1,0,0,0,145,158,5,12,0,0,146,
+  	158,5,13,0,0,147,158,5,14,0,0,148,158,5,15,0,0,149,150,5,16,0,0,150,151,
+  	5,43,0,0,151,152,3,18,9,0,152,153,5,39,0,0,153,154,5,49,0,0,154,155,5,
+  	44,0,0,155,158,1,0,0,0,156,158,5,51,0,0,157,145,1,0,0,0,157,146,1,0,0,
+  	0,157,147,1,0,0,0,157,148,1,0,0,0,157,149,1,0,0,0,157,156,1,0,0,0,158,
+  	19,1,0,0,0,159,160,5,3,0,0,160,161,3,22,11,0,161,21,1,0,0,0,162,166,5,
+  	45,0,0,163,165,3,24,12,0,164,163,1,0,0,0,165,168,1,0,0,0,166,164,1,0,
+  	0,0,166,167,1,0,0,0,167,169,1,0,0,0,168,166,1,0,0,0,169,170,5,46,0,0,
+  	170,23,1,0,0,0,171,172,3,26,13,0,172,173,5,40,0,0,173,199,1,0,0,0,174,
+  	175,3,28,14,0,175,176,5,40,0,0,176,199,1,0,0,0,177,178,3,42,21,0,178,
+  	179,5,25,0,0,179,180,5,10,0,0,180,181,3,36,18,0,181,182,5,40,0,0,182,
+  	199,1,0,0,0,183,184,5,10,0,0,184,185,3,36,18,0,185,186,5,40,0,0,186,199,
+  	1,0,0,0,187,199,3,32,16,0,188,199,3,34,17,0,189,190,5,8,0,0,190,199,5,
+  	40,0,0,191,192,5,9,0,0,192,199,5,40,0,0,193,195,5,4,0,0,194,196,3,42,
+  	21,0,195,194,1,0,0,0,195,196,1,0,0,0,196,197,1,0,0,0,197,199,5,40,0,0,
+  	198,171,1,0,0,0,198,174,1,0,0,0,198,177,1,0,0,0,198,183,1,0,0,0,198,187,
+  	1,0,0,0,198,188,1,0,0,0,198,189,1,0,0,0,198,191,1,0,0,0,198,193,1,0,0,
+  	0,199,25,1,0,0,0,200,201,3,42,21,0,201,202,5,25,0,0,202,204,1,0,0,0,203,
+  	200,1,0,0,0,203,204,1,0,0,0,204,206,1,0,0,0,205,207,5,11,0,0,206,205,
+  	1,0,0,0,206,207,1,0,0,0,207,208,1,0,0,0,208,209,5,51,0,0,209,210,5,38,
+  	0,0,210,211,3,18,9,0,211,27,1,0,0,0,212,213,3,42,21,0,213,214,5,25,0,
+  	0,214,215,3,30,15,0,215,29,1,0,0,0,216,225,5,51,0,0,217,218,5,47,0,0,
+  	218,224,5,51,0,0,219,220,5,43,0,0,220,221,3,42,21,0,221,222,5,44,0,0,
+  	222,224,1,0,0,0,223,217,1,0,0,0,223,219,1,0,0,0,224,227,1,0,0,0,225,223,
+  	1,0,0,0,225,226,1,0,0,0,226,31,1,0,0,0,227,225,1,0,0,0,228,229,5,5,0,
+  	0,229,230,3,42,21,0,230,238,3,22,11,0,231,232,5,6,0,0,232,233,5,5,0,0,
+  	233,234,3,42,21,0,234,235,3,22,11,0,235,237,1,0,0,0,236,231,1,0,0,0,237,
+  	240,1,0,0,0,238,236,1,0,0,0,238,239,1,0,0,0,239,243,1,0,0,0,240,238,1,
+  	0,0,0,241,242,5,6,0,0,242,244,3,22,11,0,243,241,1,0,0,0,243,244,1,0,0,
+  	0,244,33,1,0,0,0,245,246,5,7,0,0,246,247,3,42,21,0,247,248,3,22,11,0,
+  	248,35,1,0,0,0,249,250,3,38,19,0,250,252,5,41,0,0,251,253,3,40,20,0,252,
+  	251,1,0,0,0,252,253,1,0,0,0,253,254,1,0,0,0,254,255,5,42,0,0,255,37,1,
+  	0,0,0,256,257,7,0,0,0,257,39,1,0,0,0,258,263,3,42,21,0,259,260,5,39,0,
+  	0,260,262,3,42,21,0,261,259,1,0,0,0,262,265,1,0,0,0,263,261,1,0,0,0,263,
+  	264,1,0,0,0,264,41,1,0,0,0,265,263,1,0,0,0,266,267,3,44,22,0,267,43,1,
+  	0,0,0,268,273,3,46,23,0,269,270,7,1,0,0,270,272,3,46,23,0,271,269,1,0,
+  	0,0,272,275,1,0,0,0,273,271,1,0,0,0,273,274,1,0,0,0,274,45,1,0,0,0,275,
+  	273,1,0,0,0,276,281,3,48,24,0,277,278,7,2,0,0,278,280,3,48,24,0,279,277,
+  	1,0,0,0,280,283,1,0,0,0,281,279,1,0,0,0,281,282,1,0,0,0,282,47,1,0,0,
+  	0,283,281,1,0,0,0,284,287,3,50,25,0,285,286,7,3,0,0,286,288,3,50,25,0,
+  	287,285,1,0,0,0,287,288,1,0,0,0,288,49,1,0,0,0,289,292,3,52,26,0,290,
+  	291,7,4,0,0,291,293,3,52,26,0,292,290,1,0,0,0,292,293,1,0,0,0,293,51,
+  	1,0,0,0,294,299,3,54,27,0,295,296,7,5,0,0,296,298,3,54,27,0,297,295,1,
+  	0,0,0,298,301,1,0,0,0,299,297,1,0,0,0,299,300,1,0,0,0,300,53,1,0,0,0,
+  	301,299,1,0,0,0,302,307,3,56,28,0,303,304,7,6,0,0,304,306,3,56,28,0,305,
+  	303,1,0,0,0,306,309,1,0,0,0,307,305,1,0,0,0,307,308,1,0,0,0,308,55,1,
+  	0,0,0,309,307,1,0,0,0,310,311,7,7,0,0,311,314,3,56,28,0,312,314,3,58,
+  	29,0,313,310,1,0,0,0,313,312,1,0,0,0,314,57,1,0,0,0,315,324,3,60,30,0,
+  	316,317,5,47,0,0,317,323,5,51,0,0,318,319,5,43,0,0,319,320,3,42,21,0,
+  	320,321,5,44,0,0,321,323,1,0,0,0,322,316,1,0,0,0,322,318,1,0,0,0,323,
+  	326,1,0,0,0,324,322,1,0,0,0,324,325,1,0,0,0,325,59,1,0,0,0,326,324,1,
+  	0,0,0,327,341,5,49,0,0,328,341,5,48,0,0,329,341,5,50,0,0,330,341,5,18,
+  	0,0,331,341,5,19,0,0,332,341,3,36,18,0,333,341,5,51,0,0,334,341,3,62,
+  	31,0,335,341,3,64,32,0,336,337,5,41,0,0,337,338,3,42,21,0,338,339,5,42,
+  	0,0,339,341,1,0,0,0,340,327,1,0,0,0,340,328,1,0,0,0,340,329,1,0,0,0,340,
+  	330,1,0,0,0,340,331,1,0,0,0,340,332,1,0,0,0,340,333,1,0,0,0,340,334,1,
+  	0,0,0,340,335,1,0,0,0,340,336,1,0,0,0,341,61,1,0,0,0,342,343,5,43,0,0,
+  	343,348,3,42,21,0,344,345,5,39,0,0,345,347,3,42,21,0,346,344,1,0,0,0,
+  	347,350,1,0,0,0,348,346,1,0,0,0,348,349,1,0,0,0,349,351,1,0,0,0,350,348,
+  	1,0,0,0,351,352,5,44,0,0,352,63,1,0,0,0,353,354,5,51,0,0,354,363,5,45,
+  	0,0,355,360,3,66,33,0,356,357,5,39,0,0,357,359,3,66,33,0,358,356,1,0,
+  	0,0,359,362,1,0,0,0,360,358,1,0,0,0,360,361,1,0,0,0,361,364,1,0,0,0,362,
+  	360,1,0,0,0,363,355,1,0,0,0,363,364,1,0,0,0,364,365,1,0,0,0,365,366,5,
+  	46,0,0,366,65,1,0,0,0,367,368,5,51,0,0,368,369,5,38,0,0,369,370,3,42,
+  	21,0,370,67,1,0,0,0,34,71,77,83,95,105,108,122,134,143,157,166,195,198,
+  	203,206,223,225,238,243,252,263,273,281,287,292,299,307,313,322,324,340,
+  	348,360,363
   };
   staticData->serializedATN = antlr4::atn::SerializedATNView(serializedATNSegment, sizeof(serializedATNSegment) / sizeof(serializedATNSegment[0]));
 
@@ -317,40 +319,40 @@ LangParser::ProgramaContext* LangParser::programa() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(69);
+    setState(71);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::REGISTRO) {
-      setState(66);
+      setState(68);
       declaracaoRegistro();
-      setState(71);
+      setState(73);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(75);
+    setState(77);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 4233126211225600) != 0)) {
-      setState(72);
+      ((1ULL << _la) & 4233126211287040) != 0)) {
+      setState(74);
       declaracaoGlobal();
-      setState(77);
+      setState(79);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(81);
+    setState(83);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::TAREFA) {
-      setState(78);
+      setState(80);
       tarefa();
-      setState(83);
+      setState(85);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(84);
+    setState(86);
     inicio();
-    setState(85);
+    setState(87);
     match(LangParser::EOF);
    
   }
@@ -420,23 +422,23 @@ LangParser::DeclaracaoRegistroContext* LangParser::declaracaoRegistro() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(87);
-    match(LangParser::REGISTRO);
-    setState(88);
-    match(LangParser::ID);
     setState(89);
+    match(LangParser::REGISTRO);
+    setState(90);
+    match(LangParser::ID);
+    setState(91);
     match(LangParser::ABRE);
-    setState(91); 
+    setState(93); 
     _errHandler->sync(this);
     _la = _input->LA(1);
     do {
-      setState(90);
+      setState(92);
       campo();
-      setState(93); 
+      setState(95); 
       _errHandler->sync(this);
       _la = _input->LA(1);
     } while (_la == LangParser::ID);
-    setState(95);
+    setState(97);
     match(LangParser::FECHA);
    
   }
@@ -497,13 +499,13 @@ LangParser::CampoContext* LangParser::campo() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(97);
-    match(LangParser::ID);
-    setState(98);
-    match(LangParser::DOIS_PONTOS);
     setState(99);
-    tipo();
+    match(LangParser::ID);
     setState(100);
+    match(LangParser::DOIS_PONTOS);
+    setState(101);
+    tipo();
+    setState(102);
     match(LangParser::PV);
    
   }
@@ -573,12 +575,12 @@ LangParser::DeclaracaoGlobalContext* LangParser::declaracaoGlobal() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(103);
+    setState(105);
     _errHandler->sync(this);
 
     switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 4, _ctx)) {
     case 1: {
-      setState(102);
+      setState(104);
       inicializadorGlobal();
       break;
     }
@@ -586,21 +588,21 @@ LangParser::DeclaracaoGlobalContext* LangParser::declaracaoGlobal() {
     default:
       break;
     }
-    setState(106);
+    setState(108);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::FIXO) {
-      setState(105);
+      setState(107);
       match(LangParser::FIXO);
     }
-    setState(108);
-    match(LangParser::ID);
-    setState(109);
-    match(LangParser::DOIS_PONTOS);
     setState(110);
-    tipo();
+    match(LangParser::ID);
     setState(111);
+    match(LangParser::DOIS_PONTOS);
+    setState(112);
+    tipo();
+    setState(113);
     match(LangParser::PV);
    
   }
@@ -653,9 +655,9 @@ LangParser::InicializadorGlobalContext* LangParser::inicializadorGlobal() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(113);
+    setState(115);
     expressao();
-    setState(114);
+    setState(116);
     match(LangParser::SETA);
    
   }
@@ -733,27 +735,27 @@ LangParser::TarefaContext* LangParser::tarefa() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(116);
-    match(LangParser::TAREFA);
-    setState(117);
-    match(LangParser::ID);
     setState(118);
-    match(LangParser::ABRE_PARENTESE);
+    match(LangParser::TAREFA);
+    setState(119);
+    match(LangParser::ID);
     setState(120);
+    match(LangParser::ABRE_PARENTESE);
+    setState(122);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::ID) {
-      setState(119);
+      setState(121);
       parametros();
     }
-    setState(122);
-    match(LangParser::FECHA_PARENTESE);
-    setState(123);
-    match(LangParser::SETA_RETORNO);
     setState(124);
-    tipoRetorno();
+    match(LangParser::FECHA_PARENTESE);
     setState(125);
+    match(LangParser::SETA_RETORNO);
+    setState(126);
+    tipoRetorno();
+    setState(127);
     bloco();
    
   }
@@ -815,17 +817,17 @@ LangParser::ParametrosContext* LangParser::parametros() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(127);
+    setState(129);
     parametro();
-    setState(132);
+    setState(134);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::VIRGULA) {
-      setState(128);
+      setState(130);
       match(LangParser::VIRGULA);
-      setState(129);
+      setState(131);
       parametro();
-      setState(134);
+      setState(136);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -884,11 +886,11 @@ LangParser::ParametroContext* LangParser::parametro() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(135);
-    match(LangParser::ID);
-    setState(136);
-    match(LangParser::DOIS_PONTOS);
     setState(137);
+    match(LangParser::ID);
+    setState(138);
+    match(LangParser::DOIS_PONTOS);
+    setState(139);
     tipo();
    
   }
@@ -940,7 +942,7 @@ LangParser::TipoRetornoContext* LangParser::tipoRetorno() {
     exitRule();
   });
   try {
-    setState(141);
+    setState(143);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case LangParser::INTEIRO:
@@ -950,14 +952,14 @@ LangParser::TipoRetornoContext* LangParser::tipoRetorno() {
       case LangParser::VETOR:
       case LangParser::ID: {
         enterOuterAlt(_localctx, 1);
-        setState(139);
+        setState(141);
         tipo();
         break;
       }
 
       case LangParser::NADA: {
         enterOuterAlt(_localctx, 2);
-        setState(140);
+        setState(142);
         match(LangParser::NADA);
         break;
       }
@@ -1051,57 +1053,57 @@ LangParser::TipoContext* LangParser::tipo() {
     exitRule();
   });
   try {
-    setState(155);
+    setState(157);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case LangParser::INTEIRO: {
         enterOuterAlt(_localctx, 1);
-        setState(143);
+        setState(145);
         match(LangParser::INTEIRO);
         break;
       }
 
       case LangParser::REAL: {
         enterOuterAlt(_localctx, 2);
-        setState(144);
+        setState(146);
         match(LangParser::REAL);
         break;
       }
 
       case LangParser::TEXTO: {
         enterOuterAlt(_localctx, 3);
-        setState(145);
+        setState(147);
         match(LangParser::TEXTO);
         break;
       }
 
       case LangParser::LOGICO: {
         enterOuterAlt(_localctx, 4);
-        setState(146);
+        setState(148);
         match(LangParser::LOGICO);
         break;
       }
 
       case LangParser::VETOR: {
         enterOuterAlt(_localctx, 5);
-        setState(147);
-        match(LangParser::VETOR);
-        setState(148);
-        match(LangParser::ABRE_COLCHETE);
         setState(149);
-        tipo();
+        match(LangParser::VETOR);
         setState(150);
-        match(LangParser::VIRGULA);
+        match(LangParser::ABRE_COLCHETE);
         setState(151);
-        match(LangParser::INTEIRO_LITERAL);
+        tipo();
         setState(152);
+        match(LangParser::VIRGULA);
+        setState(153);
+        match(LangParser::INTEIRO_LITERAL);
+        setState(154);
         match(LangParser::FECHA_COLCHETE);
         break;
       }
 
       case LangParser::ID: {
         enterOuterAlt(_localctx, 6);
-        setState(154);
+        setState(156);
         match(LangParser::ID);
         break;
       }
@@ -1160,9 +1162,9 @@ LangParser::InicioContext* LangParser::inicio() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(157);
+    setState(159);
     match(LangParser::INICIO);
-    setState(158);
+    setState(160);
     bloco();
    
   }
@@ -1224,20 +1226,20 @@ LangParser::BlocoContext* LangParser::bloco() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(160);
+    setState(162);
     match(LangParser::ABRE);
-    setState(164);
+    setState(166);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 4233126211227568) != 0)) {
-      setState(161);
+      ((1ULL << _la) & 4233126211289008) != 0)) {
+      setState(163);
       sentenca();
-      setState(166);
+      setState(168);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(167);
+    setState(169);
     match(LangParser::FECHA);
    
   }
@@ -1461,15 +1463,15 @@ LangParser::SentencaContext* LangParser::sentenca() {
     exitRule();
   });
   try {
-    setState(196);
+    setState(198);
     _errHandler->sync(this);
     switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 12, _ctx)) {
     case 1: {
       _localctx = _tracker.createInstance<LangParser::SentencaDeclaracaoContext>(_localctx);
       enterOuterAlt(_localctx, 1);
-      setState(169);
+      setState(171);
       declaracaoLocal();
-      setState(170);
+      setState(172);
       match(LangParser::PV);
       break;
     }
@@ -1477,9 +1479,9 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 2: {
       _localctx = _tracker.createInstance<LangParser::SentencaAtribuicaoContext>(_localctx);
       enterOuterAlt(_localctx, 2);
-      setState(172);
+      setState(174);
       atribuicao();
-      setState(173);
+      setState(175);
       match(LangParser::PV);
       break;
     }
@@ -1487,15 +1489,15 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 3: {
       _localctx = _tracker.createInstance<LangParser::SentencaDirecionamentoContext>(_localctx);
       enterOuterAlt(_localctx, 3);
-      setState(175);
-      expressao();
-      setState(176);
-      match(LangParser::SETA);
       setState(177);
-      match(LangParser::CHAME);
+      expressao();
       setState(178);
-      chamada();
+      match(LangParser::SETA);
       setState(179);
+      match(LangParser::CHAME);
+      setState(180);
+      chamada();
+      setState(181);
       match(LangParser::PV);
       break;
     }
@@ -1503,11 +1505,11 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 4: {
       _localctx = _tracker.createInstance<LangParser::SentencaChamadaContext>(_localctx);
       enterOuterAlt(_localctx, 4);
-      setState(181);
-      match(LangParser::CHAME);
-      setState(182);
-      chamada();
       setState(183);
+      match(LangParser::CHAME);
+      setState(184);
+      chamada();
+      setState(185);
       match(LangParser::PV);
       break;
     }
@@ -1515,7 +1517,7 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 5: {
       _localctx = _tracker.createInstance<LangParser::SentencaCondicionalContext>(_localctx);
       enterOuterAlt(_localctx, 5);
-      setState(185);
+      setState(187);
       condicional();
       break;
     }
@@ -1523,7 +1525,7 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 6: {
       _localctx = _tracker.createInstance<LangParser::SentencaRepeticaoContext>(_localctx);
       enterOuterAlt(_localctx, 6);
-      setState(186);
+      setState(188);
       repeticao();
       break;
     }
@@ -1531,9 +1533,9 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 7: {
       _localctx = _tracker.createInstance<LangParser::SentencaPareContext>(_localctx);
       enterOuterAlt(_localctx, 7);
-      setState(187);
+      setState(189);
       match(LangParser::PARE);
-      setState(188);
+      setState(190);
       match(LangParser::PV);
       break;
     }
@@ -1541,9 +1543,9 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 8: {
       _localctx = _tracker.createInstance<LangParser::SentencaProssigaContext>(_localctx);
       enterOuterAlt(_localctx, 8);
-      setState(189);
+      setState(191);
       match(LangParser::PROSSIGA);
-      setState(190);
+      setState(192);
       match(LangParser::PV);
       break;
     }
@@ -1551,18 +1553,18 @@ LangParser::SentencaContext* LangParser::sentenca() {
     case 9: {
       _localctx = _tracker.createInstance<LangParser::SentencaDevolvaContext>(_localctx);
       enterOuterAlt(_localctx, 9);
-      setState(191);
-      match(LangParser::DEVOLVA);
       setState(193);
+      match(LangParser::DEVOLVA);
+      setState(195);
       _errHandler->sync(this);
 
       _la = _input->LA(1);
       if ((((_la & ~ 0x3fULL) == 0) &&
-        ((1ULL << _la) & 4233126211223552) != 0)) {
-        setState(192);
+        ((1ULL << _la) & 4233126211284992) != 0)) {
+        setState(194);
         expressao();
       }
-      setState(195);
+      setState(197);
       match(LangParser::PV);
       break;
     }
@@ -1638,14 +1640,14 @@ LangParser::DeclaracaoLocalContext* LangParser::declaracaoLocal() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(201);
+    setState(203);
     _errHandler->sync(this);
 
     switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 13, _ctx)) {
     case 1: {
-      setState(198);
+      setState(200);
       expressao();
-      setState(199);
+      setState(201);
       match(LangParser::SETA);
       break;
     }
@@ -1653,19 +1655,19 @@ LangParser::DeclaracaoLocalContext* LangParser::declaracaoLocal() {
     default:
       break;
     }
-    setState(204);
+    setState(206);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::FIXO) {
-      setState(203);
+      setState(205);
       match(LangParser::FIXO);
     }
-    setState(206);
-    match(LangParser::ID);
-    setState(207);
-    match(LangParser::DOIS_PONTOS);
     setState(208);
+    match(LangParser::ID);
+    setState(209);
+    match(LangParser::DOIS_PONTOS);
+    setState(210);
     tipo();
    
   }
@@ -1722,11 +1724,11 @@ LangParser::AtribuicaoContext* LangParser::atribuicao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(210);
-    expressao();
-    setState(211);
-    match(LangParser::SETA);
     setState(212);
+    expressao();
+    setState(213);
+    match(LangParser::SETA);
+    setState(214);
     destino();
    
   }
@@ -1812,31 +1814,31 @@ LangParser::DestinoContext* LangParser::destino() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(214);
+    setState(216);
     match(LangParser::ID);
-    setState(223);
+    setState(225);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::ABRE_COLCHETE
 
     || _la == LangParser::ACESSO_CAMPO) {
-      setState(221);
+      setState(223);
       _errHandler->sync(this);
       switch (_input->LA(1)) {
         case LangParser::ACESSO_CAMPO: {
-          setState(215);
+          setState(217);
           match(LangParser::ACESSO_CAMPO);
-          setState(216);
+          setState(218);
           match(LangParser::ID);
           break;
         }
 
         case LangParser::ABRE_COLCHETE: {
-          setState(217);
-          match(LangParser::ABRE_COLCHETE);
-          setState(218);
-          expressao();
           setState(219);
+          match(LangParser::ABRE_COLCHETE);
+          setState(220);
+          expressao();
+          setState(221);
           match(LangParser::FECHA_COLCHETE);
           break;
         }
@@ -1844,7 +1846,7 @@ LangParser::DestinoContext* LangParser::destino() {
       default:
         throw NoViableAltException(this);
       }
-      setState(225);
+      setState(227);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1925,38 +1927,38 @@ LangParser::CondicionalContext* LangParser::condicional() {
   try {
     size_t alt;
     enterOuterAlt(_localctx, 1);
-    setState(226);
-    match(LangParser::QUANDO);
-    setState(227);
-    expressao();
     setState(228);
+    match(LangParser::QUANDO);
+    setState(229);
+    expressao();
+    setState(230);
     bloco();
-    setState(236);
+    setState(238);
     _errHandler->sync(this);
     alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 17, _ctx);
     while (alt != 2 && alt != atn::ATN::INVALID_ALT_NUMBER) {
       if (alt == 1) {
-        setState(229);
-        match(LangParser::ALTERNATIVA);
-        setState(230);
-        match(LangParser::QUANDO);
         setState(231);
-        expressao();
+        match(LangParser::ALTERNATIVA);
         setState(232);
+        match(LangParser::QUANDO);
+        setState(233);
+        expressao();
+        setState(234);
         bloco(); 
       }
-      setState(238);
+      setState(240);
       _errHandler->sync(this);
       alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 17, _ctx);
     }
-    setState(241);
+    setState(243);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::ALTERNATIVA) {
-      setState(239);
+      setState(241);
       match(LangParser::ALTERNATIVA);
-      setState(240);
+      setState(242);
       bloco();
     }
    
@@ -2014,11 +2016,11 @@ LangParser::RepeticaoContext* LangParser::repeticao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(243);
-    match(LangParser::DURANTE);
-    setState(244);
-    expressao();
     setState(245);
+    match(LangParser::DURANTE);
+    setState(246);
+    expressao();
+    setState(247);
     bloco();
    
   }
@@ -2037,8 +2039,8 @@ LangParser::ChamadaContext::ChamadaContext(ParserRuleContext *parent, size_t inv
   : ParserRuleContext(parent, invokingState) {
 }
 
-tree::TerminalNode* LangParser::ChamadaContext::ID() {
-  return getToken(LangParser::ID, 0);
+LangParser::NomeChamadaContext* LangParser::ChamadaContext::nomeChamada() {
+  return getRuleContext<LangParser::NomeChamadaContext>(0);
 }
 
 tree::TerminalNode* LangParser::ChamadaContext::ABRE_PARENTESE() {
@@ -2080,21 +2082,95 @@ LangParser::ChamadaContext* LangParser::chamada() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(247);
-    match(LangParser::ID);
-    setState(248);
-    match(LangParser::ABRE_PARENTESE);
+    setState(249);
+    nomeChamada();
     setState(250);
+    match(LangParser::ABRE_PARENTESE);
+    setState(252);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 4233126211223552) != 0)) {
-      setState(249);
+      ((1ULL << _la) & 4233126211284992) != 0)) {
+      setState(251);
       argumentos();
     }
-    setState(252);
+    setState(254);
     match(LangParser::FECHA_PARENTESE);
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- NomeChamadaContext ------------------------------------------------------------------
+
+LangParser::NomeChamadaContext::NomeChamadaContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+tree::TerminalNode* LangParser::NomeChamadaContext::ID() {
+  return getToken(LangParser::ID, 0);
+}
+
+tree::TerminalNode* LangParser::NomeChamadaContext::INTEIRO() {
+  return getToken(LangParser::INTEIRO, 0);
+}
+
+tree::TerminalNode* LangParser::NomeChamadaContext::REAL() {
+  return getToken(LangParser::REAL, 0);
+}
+
+tree::TerminalNode* LangParser::NomeChamadaContext::TEXTO() {
+  return getToken(LangParser::TEXTO, 0);
+}
+
+tree::TerminalNode* LangParser::NomeChamadaContext::LOGICO() {
+  return getToken(LangParser::LOGICO, 0);
+}
+
+
+size_t LangParser::NomeChamadaContext::getRuleIndex() const {
+  return LangParser::RuleNomeChamada;
+}
+
+
+std::any LangParser::NomeChamadaContext::accept(tree::ParseTreeVisitor *visitor) {
+  if (auto parserVisitor = dynamic_cast<LangVisitor*>(visitor))
+    return parserVisitor->visitNomeChamada(this);
+  else
+    return visitor->visitChildren(this);
+}
+
+LangParser::NomeChamadaContext* LangParser::nomeChamada() {
+  NomeChamadaContext *_localctx = _tracker.createInstance<NomeChamadaContext>(_ctx, getState());
+  enterRule(_localctx, 38, LangParser::RuleNomeChamada);
+  size_t _la = 0;
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    enterOuterAlt(_localctx, 1);
+    setState(256);
+    _la = _input->LA(1);
+    if (!((((_la & ~ 0x3fULL) == 0) &&
+      ((1ULL << _la) & 2251799813746688) != 0))) {
+    _errHandler->recoverInline(this);
+    }
+    else {
+      _errHandler->reportMatch(this);
+      consume();
+    }
    
   }
   catch (RecognitionException &e) {
@@ -2143,7 +2219,7 @@ std::any LangParser::ArgumentosContext::accept(tree::ParseTreeVisitor *visitor) 
 
 LangParser::ArgumentosContext* LangParser::argumentos() {
   ArgumentosContext *_localctx = _tracker.createInstance<ArgumentosContext>(_ctx, getState());
-  enterRule(_localctx, 38, LangParser::RuleArgumentos);
+  enterRule(_localctx, 40, LangParser::RuleArgumentos);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2155,17 +2231,17 @@ LangParser::ArgumentosContext* LangParser::argumentos() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(254);
+    setState(258);
     expressao();
-    setState(259);
+    setState(263);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::VIRGULA) {
-      setState(255);
+      setState(259);
       match(LangParser::VIRGULA);
-      setState(256);
+      setState(260);
       expressao();
-      setState(261);
+      setState(265);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -2205,7 +2281,7 @@ std::any LangParser::ExpressaoContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::ExpressaoContext* LangParser::expressao() {
   ExpressaoContext *_localctx = _tracker.createInstance<ExpressaoContext>(_ctx, getState());
-  enterRule(_localctx, 40, LangParser::RuleExpressao);
+  enterRule(_localctx, 42, LangParser::RuleExpressao);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -2216,7 +2292,7 @@ LangParser::ExpressaoContext* LangParser::expressao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(262);
+    setState(266);
     ouExpressao();
    
   }
@@ -2274,7 +2350,7 @@ std::any LangParser::OuExpressaoContext::accept(tree::ParseTreeVisitor *visitor)
 
 LangParser::OuExpressaoContext* LangParser::ouExpressao() {
   OuExpressaoContext *_localctx = _tracker.createInstance<OuExpressaoContext>(_ctx, getState());
-  enterRule(_localctx, 42, LangParser::RuleOuExpressao);
+  enterRule(_localctx, 44, LangParser::RuleOuExpressao);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2286,15 +2362,15 @@ LangParser::OuExpressaoContext* LangParser::ouExpressao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(264);
+    setState(268);
     eExpressao();
-    setState(269);
+    setState(273);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::OU_SENAO
 
     || _la == LangParser::OU) {
-      setState(265);
+      setState(269);
       _la = _input->LA(1);
       if (!(_la == LangParser::OU_SENAO
 
@@ -2305,9 +2381,9 @@ LangParser::OuExpressaoContext* LangParser::ouExpressao() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(266);
+      setState(270);
       eExpressao();
-      setState(271);
+      setState(275);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -2367,7 +2443,7 @@ std::any LangParser::EExpressaoContext::accept(tree::ParseTreeVisitor *visitor) 
 
 LangParser::EExpressaoContext* LangParser::eExpressao() {
   EExpressaoContext *_localctx = _tracker.createInstance<EExpressaoContext>(_ctx, getState());
-  enterRule(_localctx, 44, LangParser::RuleEExpressao);
+  enterRule(_localctx, 46, LangParser::RuleEExpressao);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2379,15 +2455,15 @@ LangParser::EExpressaoContext* LangParser::eExpressao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(272);
+    setState(276);
     igualdade();
-    setState(277);
+    setState(281);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::E_ENTAO
 
     || _la == LangParser::E) {
-      setState(273);
+      setState(277);
       _la = _input->LA(1);
       if (!(_la == LangParser::E_ENTAO
 
@@ -2398,9 +2474,9 @@ LangParser::EExpressaoContext* LangParser::eExpressao() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(274);
+      setState(278);
       igualdade();
-      setState(279);
+      setState(283);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -2452,7 +2528,7 @@ std::any LangParser::IgualdadeContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::IgualdadeContext* LangParser::igualdade() {
   IgualdadeContext *_localctx = _tracker.createInstance<IgualdadeContext>(_ctx, getState());
-  enterRule(_localctx, 46, LangParser::RuleIgualdade);
+  enterRule(_localctx, 48, LangParser::RuleIgualdade);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2464,16 +2540,16 @@ LangParser::IgualdadeContext* LangParser::igualdade() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(280);
+    setState(284);
     comparacao();
-    setState(283);
+    setState(287);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::IGUAL
 
     || _la == LangParser::DIFERENTE) {
-      setState(281);
+      setState(285);
       _la = _input->LA(1);
       if (!(_la == LangParser::IGUAL
 
@@ -2484,7 +2560,7 @@ LangParser::IgualdadeContext* LangParser::igualdade() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(282);
+      setState(286);
       comparacao();
     }
    
@@ -2543,7 +2619,7 @@ std::any LangParser::ComparacaoContext::accept(tree::ParseTreeVisitor *visitor) 
 
 LangParser::ComparacaoContext* LangParser::comparacao() {
   ComparacaoContext *_localctx = _tracker.createInstance<ComparacaoContext>(_ctx, getState());
-  enterRule(_localctx, 48, LangParser::RuleComparacao);
+  enterRule(_localctx, 50, LangParser::RuleComparacao);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2555,15 +2631,15 @@ LangParser::ComparacaoContext* LangParser::comparacao() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(285);
+    setState(289);
     aditiva();
-    setState(288);
+    setState(292);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if ((((_la & ~ 0x3fULL) == 0) &&
       ((1ULL << _la) & 207769042944) != 0)) {
-      setState(286);
+      setState(290);
       _la = _input->LA(1);
       if (!((((_la & ~ 0x3fULL) == 0) &&
         ((1ULL << _la) & 207769042944) != 0))) {
@@ -2573,7 +2649,7 @@ LangParser::ComparacaoContext* LangParser::comparacao() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(287);
+      setState(291);
       aditiva();
     }
    
@@ -2632,7 +2708,7 @@ std::any LangParser::AditivaContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::AditivaContext* LangParser::aditiva() {
   AditivaContext *_localctx = _tracker.createInstance<AditivaContext>(_ctx, getState());
-  enterRule(_localctx, 50, LangParser::RuleAditiva);
+  enterRule(_localctx, 52, LangParser::RuleAditiva);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2644,15 +2720,15 @@ LangParser::AditivaContext* LangParser::aditiva() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(290);
+    setState(294);
     multiplicativa();
-    setState(295);
+    setState(299);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::MAIS
 
     || _la == LangParser::MENOS) {
-      setState(291);
+      setState(295);
       _la = _input->LA(1);
       if (!(_la == LangParser::MAIS
 
@@ -2663,9 +2739,9 @@ LangParser::AditivaContext* LangParser::aditiva() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(292);
+      setState(296);
       multiplicativa();
-      setState(297);
+      setState(301);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -2733,7 +2809,7 @@ std::any LangParser::MultiplicativaContext::accept(tree::ParseTreeVisitor *visit
 
 LangParser::MultiplicativaContext* LangParser::multiplicativa() {
   MultiplicativaContext *_localctx = _tracker.createInstance<MultiplicativaContext>(_ctx, getState());
-  enterRule(_localctx, 52, LangParser::RuleMultiplicativa);
+  enterRule(_localctx, 54, LangParser::RuleMultiplicativa);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2745,14 +2821,14 @@ LangParser::MultiplicativaContext* LangParser::multiplicativa() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(298);
+    setState(302);
     unaria();
-    setState(303);
+    setState(307);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while ((((_la & ~ 0x3fULL) == 0) &&
       ((1ULL << _la) & 60129542144) != 0)) {
-      setState(299);
+      setState(303);
       _la = _input->LA(1);
       if (!((((_la & ~ 0x3fULL) == 0) &&
         ((1ULL << _la) & 60129542144) != 0))) {
@@ -2762,9 +2838,9 @@ LangParser::MultiplicativaContext* LangParser::multiplicativa() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(300);
+      setState(304);
       unaria();
-      setState(305);
+      setState(309);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -2820,7 +2896,7 @@ std::any LangParser::UnariaContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::UnariaContext* LangParser::unaria() {
   UnariaContext *_localctx = _tracker.createInstance<UnariaContext>(_ctx, getState());
-  enterRule(_localctx, 54, LangParser::RuleUnaria);
+  enterRule(_localctx, 56, LangParser::RuleUnaria);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2831,14 +2907,14 @@ LangParser::UnariaContext* LangParser::unaria() {
     exitRule();
   });
   try {
-    setState(309);
+    setState(313);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case LangParser::NAO:
       case LangParser::MAIS:
       case LangParser::MENOS: {
         enterOuterAlt(_localctx, 1);
-        setState(306);
+        setState(310);
         _la = _input->LA(1);
         if (!((((_la & ~ 0x3fULL) == 0) &&
           ((1ULL << _la) & 6443499520) != 0))) {
@@ -2848,11 +2924,15 @@ LangParser::UnariaContext* LangParser::unaria() {
           _errHandler->reportMatch(this);
           consume();
         }
-        setState(307);
+        setState(311);
         unaria();
         break;
       }
 
+      case LangParser::INTEIRO:
+      case LangParser::REAL:
+      case LangParser::TEXTO:
+      case LangParser::LOGICO:
       case LangParser::VERDADEIRO:
       case LangParser::FALSO:
       case LangParser::ABRE_PARENTESE:
@@ -2862,7 +2942,7 @@ LangParser::UnariaContext* LangParser::unaria() {
       case LangParser::TEXTO_LITERAL:
       case LangParser::ID: {
         enterOuterAlt(_localctx, 2);
-        setState(308);
+        setState(312);
         postfix();
         break;
       }
@@ -2946,7 +3026,7 @@ std::any LangParser::PostfixContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::PostfixContext* LangParser::postfix() {
   PostfixContext *_localctx = _tracker.createInstance<PostfixContext>(_ctx, getState());
-  enterRule(_localctx, 56, LangParser::RulePostfix);
+  enterRule(_localctx, 58, LangParser::RulePostfix);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -2958,31 +3038,31 @@ LangParser::PostfixContext* LangParser::postfix() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(311);
+    setState(315);
     primario();
-    setState(320);
+    setState(324);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::ABRE_COLCHETE
 
     || _la == LangParser::ACESSO_CAMPO) {
-      setState(318);
+      setState(322);
       _errHandler->sync(this);
       switch (_input->LA(1)) {
         case LangParser::ACESSO_CAMPO: {
-          setState(312);
+          setState(316);
           match(LangParser::ACESSO_CAMPO);
-          setState(313);
+          setState(317);
           match(LangParser::ID);
           break;
         }
 
         case LangParser::ABRE_COLCHETE: {
-          setState(314);
+          setState(318);
           match(LangParser::ABRE_COLCHETE);
-          setState(315);
+          setState(319);
           expressao();
-          setState(316);
+          setState(320);
           match(LangParser::FECHA_COLCHETE);
           break;
         }
@@ -2990,7 +3070,7 @@ LangParser::PostfixContext* LangParser::postfix() {
       default:
         throw NoViableAltException(this);
       }
-      setState(322);
+      setState(326);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -3074,7 +3154,7 @@ std::any LangParser::PrimarioContext::accept(tree::ParseTreeVisitor *visitor) {
 
 LangParser::PrimarioContext* LangParser::primario() {
   PrimarioContext *_localctx = _tracker.createInstance<PrimarioContext>(_ctx, getState());
-  enterRule(_localctx, 58, LangParser::RulePrimario);
+  enterRule(_localctx, 60, LangParser::RulePrimario);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -3084,79 +3164,79 @@ LangParser::PrimarioContext* LangParser::primario() {
     exitRule();
   });
   try {
-    setState(336);
+    setState(340);
     _errHandler->sync(this);
     switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 30, _ctx)) {
     case 1: {
       enterOuterAlt(_localctx, 1);
-      setState(323);
+      setState(327);
       match(LangParser::INTEIRO_LITERAL);
       break;
     }
 
     case 2: {
       enterOuterAlt(_localctx, 2);
-      setState(324);
+      setState(328);
       match(LangParser::REAL_LITERAL);
       break;
     }
 
     case 3: {
       enterOuterAlt(_localctx, 3);
-      setState(325);
+      setState(329);
       match(LangParser::TEXTO_LITERAL);
       break;
     }
 
     case 4: {
       enterOuterAlt(_localctx, 4);
-      setState(326);
+      setState(330);
       match(LangParser::VERDADEIRO);
       break;
     }
 
     case 5: {
       enterOuterAlt(_localctx, 5);
-      setState(327);
+      setState(331);
       match(LangParser::FALSO);
       break;
     }
 
     case 6: {
       enterOuterAlt(_localctx, 6);
-      setState(328);
+      setState(332);
       chamada();
       break;
     }
 
     case 7: {
       enterOuterAlt(_localctx, 7);
-      setState(329);
+      setState(333);
       match(LangParser::ID);
       break;
     }
 
     case 8: {
       enterOuterAlt(_localctx, 8);
-      setState(330);
+      setState(334);
       vetorLiteral();
       break;
     }
 
     case 9: {
       enterOuterAlt(_localctx, 9);
-      setState(331);
+      setState(335);
       construcaoRegistro();
       break;
     }
 
     case 10: {
       enterOuterAlt(_localctx, 10);
-      setState(332);
+      setState(336);
       match(LangParser::ABRE_PARENTESE);
-      setState(333);
+      setState(337);
       expressao();
-      setState(334);
+      setState(338);
       match(LangParser::FECHA_PARENTESE);
       break;
     }
@@ -3220,7 +3300,7 @@ std::any LangParser::VetorLiteralContext::accept(tree::ParseTreeVisitor *visitor
 
 LangParser::VetorLiteralContext* LangParser::vetorLiteral() {
   VetorLiteralContext *_localctx = _tracker.createInstance<VetorLiteralContext>(_ctx, getState());
-  enterRule(_localctx, 60, LangParser::RuleVetorLiteral);
+  enterRule(_localctx, 62, LangParser::RuleVetorLiteral);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -3232,23 +3312,23 @@ LangParser::VetorLiteralContext* LangParser::vetorLiteral() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(338);
+    setState(342);
     match(LangParser::ABRE_COLCHETE);
-    setState(339);
+    setState(343);
     expressao();
-    setState(344);
+    setState(348);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == LangParser::VIRGULA) {
-      setState(340);
+      setState(344);
       match(LangParser::VIRGULA);
-      setState(341);
+      setState(345);
       expressao();
-      setState(346);
+      setState(350);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(347);
+    setState(351);
     match(LangParser::FECHA_COLCHETE);
    
   }
@@ -3310,7 +3390,7 @@ std::any LangParser::ConstrucaoRegistroContext::accept(tree::ParseTreeVisitor *v
 
 LangParser::ConstrucaoRegistroContext* LangParser::construcaoRegistro() {
   ConstrucaoRegistroContext *_localctx = _tracker.createInstance<ConstrucaoRegistroContext>(_ctx, getState());
-  enterRule(_localctx, 62, LangParser::RuleConstrucaoRegistro);
+  enterRule(_localctx, 64, LangParser::RuleConstrucaoRegistro);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -3322,31 +3402,31 @@ LangParser::ConstrucaoRegistroContext* LangParser::construcaoRegistro() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(349);
+    setState(353);
     match(LangParser::ID);
-    setState(350);
+    setState(354);
     match(LangParser::ABRE);
-    setState(359);
+    setState(363);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == LangParser::ID) {
-      setState(351);
+      setState(355);
       campoConstruido();
-      setState(356);
+      setState(360);
       _errHandler->sync(this);
       _la = _input->LA(1);
       while (_la == LangParser::VIRGULA) {
-        setState(352);
+        setState(356);
         match(LangParser::VIRGULA);
-        setState(353);
+        setState(357);
         campoConstruido();
-        setState(358);
+        setState(362);
         _errHandler->sync(this);
         _la = _input->LA(1);
       }
     }
-    setState(361);
+    setState(365);
     match(LangParser::FECHA);
    
   }
@@ -3392,7 +3472,7 @@ std::any LangParser::CampoConstruidoContext::accept(tree::ParseTreeVisitor *visi
 
 LangParser::CampoConstruidoContext* LangParser::campoConstruido() {
   CampoConstruidoContext *_localctx = _tracker.createInstance<CampoConstruidoContext>(_ctx, getState());
-  enterRule(_localctx, 64, LangParser::RuleCampoConstruido);
+  enterRule(_localctx, 66, LangParser::RuleCampoConstruido);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -3403,11 +3483,11 @@ LangParser::CampoConstruidoContext* LangParser::campoConstruido() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(363);
+    setState(367);
     match(LangParser::ID);
-    setState(364);
+    setState(368);
     match(LangParser::DOIS_PONTOS);
-    setState(365);
+    setState(369);
     expressao();
    
   }
