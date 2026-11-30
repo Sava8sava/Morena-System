@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -34,6 +35,7 @@ class IRGenerator : public LangBaseVisitor {
   std::size_t label = 0;
   std::size_t stringId = 0;
   bool terminated = false;
+  std::string currentBlock = "entry";
 
   // shortcut: real/composite/task lowering waits until its full runtime checks are added.
 
@@ -58,6 +60,7 @@ class IRGenerator : public LangBaseVisitor {
   void place(const std::string& name) {
     body += name + ":\n";
     terminated = false;
+    currentBlock = name;
   }
 
   static std::string llvmType(const Type& type) {
@@ -217,6 +220,47 @@ class IRGenerator : public LangBaseVisitor {
            ", %" + normalRemainder + " ]");
     }
     return {Type::integer(), result};
+  }
+
+  IRValue logicalBinary(antlr4::ParserRuleContext* ctx, const std::string& op,
+                        const IRValue& left, const IRValue& right) {
+    if (left.type.kind != Type::Kind::Logical ||
+        right.type.kind != Type::Kind::Logical)
+      unsupported(ctx, "non-logical operands");
+    const std::string result = temp();
+    emit(result + " = " + (op == "e" ? "and" : "or") + " i1 " +
+         left.operand + ", " + right.operand);
+    return {Type::logical(), result};
+  }
+
+  IRValue shortCircuit(antlr4::ParserRuleContext* ctx, const IRValue& left,
+                       bool isAnd, std::function<IRValue()> evaluateRight) {
+    if (left.type.kind != Type::Kind::Logical)
+      unsupported(ctx, "non-logical short-circuit operand");
+    const std::string rightBlock = newLabel("logic_right");
+    const std::string shortBlock = newLabel("logic_short");
+    const std::string endBlock = newLabel("logic_end");
+    if (isAnd)
+      emit("br i1 " + left.operand + ", label %" + rightBlock + ", label %" +
+           shortBlock);
+    else
+      emit("br i1 " + left.operand + ", label %" + shortBlock + ", label %" +
+           rightBlock);
+
+    place(rightBlock);
+    IRValue right = evaluateRight();
+    if (right.type.kind != Type::Kind::Logical)
+      unsupported(ctx, "non-logical short-circuit operand");
+    const std::string rightPredecessor = currentBlock;
+    emit("br label %" + endBlock);
+
+    place(shortBlock);
+    emit("br label %" + endBlock);
+    place(endBlock);
+    const std::string result = temp();
+    emit(result + " = phi i1 [ " + right.operand + ", %" + rightPredecessor +
+         " ], [ " + (isAnd ? "0" : "1") + ", %" + shortBlock + " ]");
+    return {Type::logical(), result};
   }
 
   void emitPrint(const std::vector<IRValue>& values,
@@ -387,6 +431,7 @@ class IRGenerator : public LangBaseVisitor {
         "@stderr = external global ptr\n"
         "declare i32 @printf(ptr, ...)\n"
         "declare i32 @fprintf(ptr, ...)\n"
+        "declare i32 @strcmp(ptr, ptr)\n"
         "declare void @exit(i32) noreturn\n"
         "declare { i32, i1 } @llvm.sadd.with.overflow.i32(i32, i32)\n"
         "declare { i32, i1 } @llvm.ssub.with.overflow.i32(i32, i32)\n"
@@ -415,23 +460,81 @@ class IRGenerator : public LangBaseVisitor {
   }
 
   std::any visitOuExpressao(LangParser::OuExpressaoContext* ctx) override {
-    if (ctx->eExpressao().size() != 1) unsupported(ctx, "logical operators");
-    return visit(ctx->eExpressao(0));
+    auto operands = ctx->eExpressao();
+    IRValue result = std::any_cast<IRValue>(visit(operands[0]));
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      if (op == "ou_senao")
+        result = shortCircuit(ctx, result, false, [&] {
+          return std::any_cast<IRValue>(visit(operands[i]));
+        });
+      else
+        result = logicalBinary(ctx, op, result,
+                               std::any_cast<IRValue>(visit(operands[i])));
+    }
+    return result;
   }
 
   std::any visitEExpressao(LangParser::EExpressaoContext* ctx) override {
-    if (ctx->igualdade().size() != 1) unsupported(ctx, "logical operators");
-    return visit(ctx->igualdade(0));
+    auto operands = ctx->igualdade();
+    IRValue result = std::any_cast<IRValue>(visit(operands[0]));
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      if (op == "e_entao")
+        result = shortCircuit(ctx, result, true, [&] {
+          return std::any_cast<IRValue>(visit(operands[i]));
+        });
+      else
+        result = logicalBinary(ctx, op, result,
+                               std::any_cast<IRValue>(visit(operands[i])));
+    }
+    return result;
   }
 
   std::any visitIgualdade(LangParser::IgualdadeContext* ctx) override {
-    if (ctx->comparacao().size() != 1) unsupported(ctx, "equality operators");
-    return visit(ctx->comparacao(0));
+    auto operands = ctx->comparacao();
+    IRValue left = std::any_cast<IRValue>(visit(operands[0]));
+    if (operands.size() == 1) return left;
+    IRValue right = std::any_cast<IRValue>(visit(operands[1]));
+    if (left.type != right.type) unsupported(ctx, "mixed equality operands");
+    const std::string op = ctx->IGUAL() ? "eq" : "ne";
+    std::string comparison;
+    if (left.type.kind == Type::Kind::Text) {
+      std::string equal = temp();
+      std::string result = temp();
+      emit(equal + " = call i32 @strcmp(ptr " + left.operand + ", ptr " +
+           right.operand + ")");
+      emit(result + " = icmp " + op + " i32 " + equal + ", 0");
+      comparison = result;
+    } else if (left.type.kind == Type::Kind::Integer ||
+               left.type.kind == Type::Kind::Logical) {
+      comparison = temp();
+      emit(comparison + " = icmp " + op + " " + llvmType(left.type) + " " +
+           left.operand + ", " + right.operand);
+    } else {
+      unsupported(ctx, "equality type");
+    }
+    return IRValue{Type::logical(), comparison};
   }
 
   std::any visitComparacao(LangParser::ComparacaoContext* ctx) override {
-    if (ctx->aditiva().size() != 1) unsupported(ctx, "comparison operators");
-    return visit(ctx->aditiva(0));
+    auto operands = ctx->aditiva();
+    IRValue left = std::any_cast<IRValue>(visit(operands[0]));
+    if (operands.size() == 1) return left;
+    IRValue right = std::any_cast<IRValue>(visit(operands[1]));
+    if (left.type.kind != Type::Kind::Integer ||
+        right.type.kind != Type::Kind::Integer)
+      unsupported(ctx, "non-integer ordering comparison");
+    const std::string op = ctx->children[1]->getText();
+    const std::string predicate =
+        op == "<"    ? "slt"
+        : op == "<=" ? "sle"
+        : op == ">"  ? "sgt"
+                     : "sge";
+    const std::string result = temp();
+    emit(result + " = icmp " + predicate + " i32 " + left.operand + ", " +
+         right.operand);
+    return IRValue{Type::logical(), result};
   }
 
   std::any visitAditiva(LangParser::AditivaContext* ctx) override {
@@ -454,7 +557,14 @@ class IRGenerator : public LangBaseVisitor {
 
   std::any visitUnaria(LangParser::UnariaContext* ctx) override {
     if (ctx->postfix()) return visit(ctx->postfix());
-    if (ctx->NAO()) unsupported(ctx, "logical negation");
+    if (ctx->NAO()) {
+      IRValue operand = std::any_cast<IRValue>(visit(ctx->unaria()));
+      if (operand.type.kind != Type::Kind::Logical)
+        unsupported(ctx, "non-logical negation");
+      const std::string result = temp();
+      emit(result + " = xor i1 " + operand.operand + ", 1");
+      return IRValue{Type::logical(), result};
+    }
     if (ctx->MENOS() && ctx->unaria()->postfix() &&
         ctx->unaria()->postfix()->primario()->INTEIRO_LITERAL() &&
         ctx->unaria()->postfix()->primario()->INTEIRO_LITERAL()->getText() ==

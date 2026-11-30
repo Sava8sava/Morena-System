@@ -109,13 +109,13 @@ da ABI.
 
 `src/IRGenerator.h` implementa a fatia inicial de lowering para locais
 `inteiro`, `logico` e `texto`, operações aritméticas inteiras com overflow
-checado, `mostrar`, `quando`, `durante`, `pare` e `prossiga`. `tools/ll2bin.py`
-valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
+checado, comparações inteiras e de igualdade de texto, operadores lógicos
+eager e com curto-circuito, `mostrar`, `quando`, `durante`, `pare` e `prossiga`.
+`tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
 `tests/run_llvm_tests.sh` verifica IR e executa exemplos aceitos e erros em
 execução.
 
 As demais regras acima descrevem o destino necessário, mas ainda não estão
 implementadas: em particular `real`, vetores, registros, tarefas, chamadas de
-entrada, conversões, comparações e operadores lógicos. Até essas fatias serem
-adicionadas, o gerador rejeita esses programas em vez de produzir executáveis
-incompletos.
+entrada, conversões e ordenação de texto. Até essas fatias serem adicionadas,
+o gerador rejeita esses programas em vez de produzir executáveis incompletos.
