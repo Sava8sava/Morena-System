@@ -111,13 +111,15 @@ da ABI.
 e `texto`; aritmética inteira com overflow checado; aritmética real com
 verificação de finitude; comparações numéricas e igualdade de texto; operadores
 lógicos eager e com curto-circuito; `mostrar`; e controle de fluxo (`quando`,
-`durante`, `pare` e `prossiga`). `runtime/ms_runtime.c` fornece saída formatada
-para esses tipos. `tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo
-e o linka com `cc`.
+`durante`, `pare` e `prossiga`). Também suporta vetores locais de elementos
+básicos, literais, cópia, leitura e escrita indexada com checagem de limites.
+`runtime/ms_runtime.c` fornece saída formatada para os tipos básicos.
+`tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
 `tests/run_llvm_tests.sh` verifica IR e executa exemplos aceitos e erros em
 execução.
 
 As demais regras acima descrevem o destino necessário, mas ainda não estão
-implementadas: em particular vetores, registros, tarefas, chamadas de entrada,
-conversões e ordenação de texto. Até essas fatias serem adicionadas, o gerador
-rejeita esses programas em vez de produzir executáveis incompletos.
+implementadas: em particular registros, tarefas, chamadas de entrada,
+conversões, vetores compostos e ordenação de texto. Até essas fatias serem
+adicionadas, o gerador rejeita esses programas em vez de produzir executáveis
+incompletos.

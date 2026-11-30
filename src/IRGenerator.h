@@ -71,7 +71,32 @@ class IRGenerator : public LangBaseVisitor {
     if (type.kind == Type::Kind::Real) return "double";
     if (type.kind == Type::Kind::Logical) return "i1";
     if (type.kind == Type::Kind::Text) return "ptr";
+    if (type.kind == Type::Kind::Vector)
+      return "[" + std::to_string(type.size) + " x " + llvmType(*type.element) +
+             "]";
     throw std::runtime_error("LLVM backend slice supports integer, logical, and text values");
+  }
+
+  std::string vectorElementAddress(const Variable& variable,
+                                   const IRValue& index,
+                                   antlr4::ParserRuleContext* ctx) {
+    if (variable.type.kind != Type::Kind::Vector ||
+        index.type.kind != Type::Kind::Integer)
+      unsupported(ctx, "non-vector or non-integer index");
+    const std::string outOfRange = temp();
+    const std::string failed = newLabel("bounds_error");
+    const std::string ok = newLabel("bounds_ok");
+    emit(outOfRange + " = icmp uge i32 " + index.operand + ", " +
+         std::to_string(variable.type.size));
+    emit("br i1 " + outOfRange + ", label %" + failed + ", label %" + ok);
+    place(failed);
+    emit("call void @ms_bounds_error()");
+    emit("unreachable");
+    place(ok);
+    const std::string address = temp();
+    emit(address + " = getelementptr inbounds " + llvmType(variable.type) +
+         ", ptr " + variable.address + ", i32 0, i32 " + index.operand);
+    return address;
   }
 
   static std::string decodeText(const std::string& token) {
@@ -130,7 +155,8 @@ class IRGenerator : public LangBaseVisitor {
   void declare(const std::string& name, const Type& type,
                antlr4::ParserRuleContext* ctx) {
     if (type.kind != Type::Kind::Integer && type.kind != Type::Kind::Real &&
-        type.kind != Type::Kind::Logical && type.kind != Type::Kind::Text)
+        type.kind != Type::Kind::Logical && type.kind != Type::Kind::Text &&
+        !(type.kind == Type::Kind::Vector && type.element->isBasic()))
       unsupported(ctx, "this value type");
     if (scopes.back().count(name)) unsupported(ctx, "duplicate local");
     std::string address = "%v" + std::to_string(temporary++);
@@ -359,12 +385,21 @@ class IRGenerator : public LangBaseVisitor {
       auto* assignment = statement->atribuicao();
       IRValue source = value(assignment->expressao());
       auto* destination = assignment->destino();
-      if (destination->ID().size() != 1 || !destination->expressao().empty())
-        unsupported(ctx, "field or vector assignment");
+      if (destination->ID().size() != 1)
+        unsupported(ctx, "field assignment");
       Variable* variable = find(destination->ID(0)->getText());
       if (!variable) unsupported(ctx, "unknown assignment target");
-      emit("store " + llvmType(variable->type) + " " + source.operand +
-           ", ptr " + variable->address);
+      if (destination->expressao().empty()) {
+        emit("store " + llvmType(variable->type) + " " + source.operand +
+             ", ptr " + variable->address);
+      } else if (destination->expressao().size() == 1) {
+        IRValue index = value(destination->expressao(0));
+        std::string address = vectorElementAddress(*variable, index, ctx);
+        emit("store " + llvmType(*variable->type.element) + " " +
+             source.operand + ", ptr " + address);
+      } else {
+        unsupported(ctx, "multidimensional vector assignment");
+      }
       return;
     }
     if (auto* statement = dynamic_cast<LangParser::SentencaChamadaContext*>(ctx)) {
@@ -442,6 +477,7 @@ class IRGenerator : public LangBaseVisitor {
     if (type.kind == Type::Kind::Integer || type.kind == Type::Kind::Logical)
       return "0";
     if (type.kind == Type::Kind::Real) return "0.0";
+    if (type.kind == Type::Kind::Vector) return "zeroinitializer";
     return "null";
   }
 
@@ -450,6 +486,11 @@ class IRGenerator : public LangBaseVisitor {
     if (ctx->REAL()) return Type::real();
     if (ctx->LOGICO()) return Type::logical();
     if (ctx->TEXTO()) return Type::text();
+    if (ctx->VETOR()) {
+      Type element = typeOf(ctx->tipo());
+      return Type::vector(element,
+                          std::stoul(ctx->INTEIRO_LITERAL()->getText()));
+    }
     unsupported(ctx, "real, vector, or record declaration");
   }
 
@@ -470,6 +511,8 @@ class IRGenerator : public LangBaseVisitor {
         "c\"erro de execucao: divisao por zero\\0A\\00\"\n"
         "@.real_nonfinite = private unnamed_addr constant [35 x i8] "
         "c\"erro de execucao: real nao finito\\0A\\00\"\n"
+        "@.bounds = private unnamed_addr constant [43 x i8] "
+        "c\"erro de execucao: indice fora dos limites\\0A\\00\"\n"
         "@stderr = external global ptr\n"
         "declare i32 @fprintf(ptr, ...)\n"
         "declare i32 @strcmp(ptr, ptr)\n"
@@ -501,6 +544,13 @@ class IRGenerator : public LangBaseVisitor {
         "entry:\n"
         "  %s = load ptr, ptr @stderr\n"
         "  %r = call i32 (ptr, ...) @fprintf(ptr %s, ptr @.real_nonfinite)\n"
+        "  call void @exit(i32 1)\n"
+        "  unreachable\n"
+        "}\n"
+        "define void @ms_bounds_error() {\n"
+        "entry:\n"
+        "  %s = load ptr, ptr @stderr\n"
+        "  %r = call i32 (ptr, ...) @fprintf(ptr %s, ptr @.bounds)\n"
         "  call void @exit(i32 1)\n"
         "  unreachable\n"
         "}\n";
@@ -650,9 +700,24 @@ class IRGenerator : public LangBaseVisitor {
   }
 
   std::any visitPostfix(LangParser::PostfixContext* ctx) override {
-    if (!ctx->ACESSO_CAMPO().empty() || !ctx->ABRE_COLCHETE().empty())
-      unsupported(ctx, "field or vector access");
-    return visit(ctx->primario());
+    if (!ctx->ACESSO_CAMPO().empty())
+      unsupported(ctx, "field access");
+    IRValue result = std::any_cast<IRValue>(visit(ctx->primario()));
+    for (std::size_t i = 0; i < ctx->expressao().size(); ++i) {
+      if (result.type.kind != Type::Kind::Vector)
+        unsupported(ctx, "indexing a non-vector");
+      const IRValue index = value(ctx->expressao(i));
+      if (i != 0 || !ctx->primario()->ID())
+        unsupported(ctx, "indexing temporary or nested vector");
+      Variable* variable = find(ctx->primario()->ID()->getText());
+      if (!variable) unsupported(ctx, "unknown vector");
+      const std::string address = vectorElementAddress(*variable, index, ctx);
+      const std::string loaded = temp();
+      emit(loaded + " = load " + llvmType(*result.type.element) + ", ptr " +
+           address);
+      result = IRValue{*result.type.element, loaded};
+    }
+    return result;
   }
 
   std::any visitPrimario(LangParser::PrimarioContext* ctx) override {
@@ -674,6 +739,25 @@ class IRGenerator : public LangBaseVisitor {
     if (ctx->FALSO()) return IRValue{Type::logical(), "0"};
     if (ctx->TEXTO_LITERAL())
       return stringValue(decodeText(ctx->TEXTO_LITERAL()->getText()));
+    if (ctx->vetorLiteral()) {
+      const auto elements = ctx->vetorLiteral()->expressao();
+      if (elements.empty()) unsupported(ctx, "empty vector literal");
+      IRValue first = value(elements[0]);
+      if (!first.type.isBasic()) unsupported(ctx, "composite vector element");
+      Type vectorType = Type::vector(first.type, elements.size());
+      std::string aggregate = "undef";
+      for (std::size_t i = 0; i < elements.size(); ++i) {
+        IRValue element = i == 0 ? first : value(elements[i]);
+        if (element.type != first.type)
+          unsupported(ctx, "mixed vector literal");
+        const std::string inserted = temp();
+        emit(inserted + " = insertvalue " + llvmType(vectorType) + " " +
+             aggregate + ", " + llvmType(first.type) + " " + element.operand +
+             ", " + std::to_string(i));
+        aggregate = inserted;
+      }
+      return IRValue{vectorType, aggregate};
+    }
     if (ctx->ID()) {
       Variable* variable = find(ctx->ID()->getText());
       if (!variable) unsupported(ctx, "unknown local");
