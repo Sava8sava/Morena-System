@@ -1,0 +1,3 @@
+inicio {
+  chame mostrar(@);
+}
