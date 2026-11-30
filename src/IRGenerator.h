@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 #include <functional>
+#include <iomanip>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -65,6 +68,7 @@ class IRGenerator : public LangBaseVisitor {
 
   static std::string llvmType(const Type& type) {
     if (type.kind == Type::Kind::Integer) return "i32";
+    if (type.kind == Type::Kind::Real) return "double";
     if (type.kind == Type::Kind::Logical) return "i1";
     if (type.kind == Type::Kind::Text) return "ptr";
     throw std::runtime_error("LLVM backend slice supports integer, logical, and text values");
@@ -125,8 +129,8 @@ class IRGenerator : public LangBaseVisitor {
 
   void declare(const std::string& name, const Type& type,
                antlr4::ParserRuleContext* ctx) {
-    if (type.kind != Type::Kind::Integer && type.kind != Type::Kind::Logical &&
-        type.kind != Type::Kind::Text)
+    if (type.kind != Type::Kind::Integer && type.kind != Type::Kind::Real &&
+        type.kind != Type::Kind::Logical && type.kind != Type::Kind::Text)
       unsupported(ctx, "this value type");
     if (scopes.back().count(name)) unsupported(ctx, "duplicate local");
     std::string address = "%v" + std::to_string(temporary++);
@@ -147,6 +151,16 @@ class IRGenerator : public LangBaseVisitor {
   IRValue checkedArithmetic(const std::string& op, const IRValue& left,
                             const IRValue& right,
                             antlr4::ParserRuleContext* ctx) {
+    if (left.type.kind == Type::Kind::Real &&
+        right.type.kind == Type::Kind::Real) {
+      const std::string result = temp();
+      const std::string instruction =
+          op == "+" ? "fadd" : op == "-" ? "fsub" : "fmul";
+      emit(result + " = " + instruction + " double " + left.operand + ", " +
+           right.operand);
+      checkFinite(result);
+      return {Type::real(), result};
+    }
     if (left.type.kind != Type::Kind::Integer ||
         right.type.kind != Type::Kind::Integer)
       unsupported(ctx, "non-integer arithmetic");
@@ -172,6 +186,23 @@ class IRGenerator : public LangBaseVisitor {
                  const IRValue& right) {
     if (op == "+" || op == "-" || op == "*")
       return checkedArithmetic(op, left, right, ctx);
+    if (left.type.kind == Type::Kind::Real &&
+        right.type.kind == Type::Kind::Real) {
+      if (op != "/") unsupported(ctx, "real remainder");
+      const std::string zero = temp();
+      const std::string failed = newLabel("real_div_zero");
+      const std::string ok = newLabel("real_div_ok");
+      emit(zero + " = fcmp oeq double " + right.operand + ", 0.0");
+      emit("br i1 " + zero + ", label %" + failed + ", label %" + ok);
+      place(failed);
+      emit("call void @ms_division_zero()");
+      emit("unreachable");
+      place(ok);
+      const std::string result = temp();
+      emit(result + " = fdiv double " + left.operand + ", " + right.operand);
+      checkFinite(result);
+      return {Type::real(), result};
+    }
     if (left.type.kind != Type::Kind::Integer ||
         right.type.kind != Type::Kind::Integer)
       unsupported(ctx, "non-integer division or remainder");
@@ -222,6 +253,21 @@ class IRGenerator : public LangBaseVisitor {
     return {Type::integer(), result};
   }
 
+  void checkFinite(const std::string& value) {
+    const std::string magnitude = temp();
+    const std::string finite = temp();
+    const std::string failed = newLabel("real_nonfinite");
+    const std::string ok = newLabel("real_finite");
+    emit(magnitude + " = call double @llvm.fabs.f64(double " + value + ")");
+    emit(finite + " = fcmp ole double " + magnitude +
+         ", 0x7FEFFFFFFFFFFFFF");
+    emit("br i1 " + finite + ", label %" + ok + ", label %" + failed);
+    place(failed);
+    emit("call void @ms_real_nonfinite()");
+    emit("unreachable");
+    place(ok);
+  }
+
   IRValue logicalBinary(antlr4::ParserRuleContext* ctx, const std::string& op,
                         const IRValue& left, const IRValue& right) {
     if (left.type.kind != Type::Kind::Logical ||
@@ -267,26 +313,24 @@ class IRGenerator : public LangBaseVisitor {
                  antlr4::ParserRuleContext* ctx) {
     for (std::size_t i = 0; i < values.size(); ++i) {
       const IRValue& argument = values[i];
-      if (argument.type.kind == Type::Kind::Real ||
-          argument.type.isComposite() ||
+      if (argument.type.isComposite() ||
           argument.type.kind == Type::Kind::Nothing)
         unsupported(ctx, "mostrar argument");
-      if (i) emit("call i32 (ptr, ...) @printf(ptr @.space)");
-      if (argument.type.kind == Type::Kind::Integer)
-        emit("call i32 (ptr, ...) @printf(ptr @.fmt_int, i32 " +
-             argument.operand + ")");
-      else if (argument.type.kind == Type::Kind::Text)
-        emit("call i32 (ptr, ...) @printf(ptr @.fmt_text, ptr " +
-             argument.operand + ")");
-      else {
-        std::string selected = temp();
-        emit(selected + " = select i1 " + argument.operand +
-             ", ptr @.true, ptr @.false");
-        emit("call i32 (ptr, ...) @printf(ptr @.fmt_text, ptr " + selected +
-             ")");
+      std::string function =
+          argument.type.kind == Type::Kind::Integer ? "@ms_show_integer"
+          : argument.type.kind == Type::Kind::Real  ? "@ms_show_real"
+          : argument.type.kind == Type::Kind::Text   ? "@ms_show_text"
+                                                     : "@ms_show_logical";
+      std::string llvmValue = argument.operand;
+      std::string type = llvmType(argument.type);
+      if (argument.type.kind == Type::Kind::Logical) {
+        llvmValue = temp();
+        emit(llvmValue + " = zext i1 " + argument.operand + " to i32");
+        type = "i32";
       }
+      emit("call void " + function + "(" + type + " " + llvmValue + ")");
     }
-    emit("call i32 (ptr, ...) @printf(ptr @.newline)");
+    emit("call void @ms_show_end()");
   }
 
   void block(LangParser::BlocoContext* ctx, bool scope = true) {
@@ -395,13 +439,15 @@ class IRGenerator : public LangBaseVisitor {
   }
 
   static std::string defaultValue(const Type& type) {
-    if (type.kind == Type::Kind::Integer) return "0";
-    if (type.kind == Type::Kind::Logical) return "0";
+    if (type.kind == Type::Kind::Integer || type.kind == Type::Kind::Logical)
+      return "0";
+    if (type.kind == Type::Kind::Real) return "0.0";
     return "null";
   }
 
   Type typeOf(LangParser::TipoContext* ctx) {
     if (ctx->INTEIRO()) return Type::integer();
+    if (ctx->REAL()) return Type::real();
     if (ctx->LOGICO()) return Type::logical();
     if (ctx->TEXTO()) return Type::text();
     unsupported(ctx, "real, vector, or record declaration");
@@ -418,20 +464,21 @@ class IRGenerator : public LangBaseVisitor {
 
     const std::string prelude =
         "source_filename = \"morena-system\"\n"
-        "@.fmt_int = private unnamed_addr constant [3 x i8] c\"%d\\00\"\n"
-        "@.fmt_text = private unnamed_addr constant [3 x i8] c\"%s\\00\"\n"
-        "@.space = private unnamed_addr constant [2 x i8] c\" \\00\"\n"
-        "@.newline = private unnamed_addr constant [2 x i8] c\"\\0A\\00\"\n"
-        "@.true = private unnamed_addr constant [11 x i8] c\"verdadeiro\\00\"\n"
-        "@.false = private unnamed_addr constant [6 x i8] c\"falso\\00\"\n"
         "@.overflow = private unnamed_addr constant [36 x i8] "
         "c\"erro de execucao: overflow inteiro\\0A\\00\"\n"
         "@.division_zero = private unnamed_addr constant [36 x i8] "
         "c\"erro de execucao: divisao por zero\\0A\\00\"\n"
+        "@.real_nonfinite = private unnamed_addr constant [35 x i8] "
+        "c\"erro de execucao: real nao finito\\0A\\00\"\n"
         "@stderr = external global ptr\n"
-        "declare i32 @printf(ptr, ...)\n"
         "declare i32 @fprintf(ptr, ...)\n"
         "declare i32 @strcmp(ptr, ptr)\n"
+        "declare void @ms_show_integer(i32)\n"
+        "declare void @ms_show_real(double)\n"
+        "declare void @ms_show_text(ptr)\n"
+        "declare void @ms_show_logical(i32)\n"
+        "declare void @ms_show_end()\n"
+        "declare double @llvm.fabs.f64(double)\n"
         "declare void @exit(i32) noreturn\n"
         "declare { i32, i1 } @llvm.sadd.with.overflow.i32(i32, i32)\n"
         "declare { i32, i1 } @llvm.ssub.with.overflow.i32(i32, i32)\n"
@@ -447,6 +494,13 @@ class IRGenerator : public LangBaseVisitor {
         "entry:\n"
         "  %s = load ptr, ptr @stderr\n"
         "  %r = call i32 (ptr, ...) @fprintf(ptr %s, ptr @.division_zero)\n"
+        "  call void @exit(i32 1)\n"
+        "  unreachable\n"
+        "}\n"
+        "define void @ms_real_nonfinite() {\n"
+        "entry:\n"
+        "  %s = load ptr, ptr @stderr\n"
+        "  %r = call i32 (ptr, ...) @fprintf(ptr %s, ptr @.real_nonfinite)\n"
         "  call void @exit(i32 1)\n"
         "  unreachable\n"
         "}\n";
@@ -506,6 +560,10 @@ class IRGenerator : public LangBaseVisitor {
            right.operand + ")");
       emit(result + " = icmp " + op + " i32 " + equal + ", 0");
       comparison = result;
+    } else if (left.type.kind == Type::Kind::Real) {
+      comparison = temp();
+      emit(comparison + " = fcmp " + (op == "eq" ? "oeq" : "one") +
+           " double " + left.operand + ", " + right.operand);
     } else if (left.type.kind == Type::Kind::Integer ||
                left.type.kind == Type::Kind::Logical) {
       comparison = temp();
@@ -522,18 +580,29 @@ class IRGenerator : public LangBaseVisitor {
     IRValue left = std::any_cast<IRValue>(visit(operands[0]));
     if (operands.size() == 1) return left;
     IRValue right = std::any_cast<IRValue>(visit(operands[1]));
-    if (left.type.kind != Type::Kind::Integer ||
-        right.type.kind != Type::Kind::Integer)
-      unsupported(ctx, "non-integer ordering comparison");
     const std::string op = ctx->children[1]->getText();
-    const std::string predicate =
-        op == "<"    ? "slt"
-        : op == "<=" ? "sle"
-        : op == ">"  ? "sgt"
-                     : "sge";
     const std::string result = temp();
-    emit(result + " = icmp " + predicate + " i32 " + left.operand + ", " +
-         right.operand);
+    if (left.type.kind == Type::Kind::Integer &&
+        right.type.kind == Type::Kind::Integer) {
+      const std::string predicate =
+          op == "<"    ? "slt"
+          : op == "<=" ? "sle"
+          : op == ">"  ? "sgt"
+                       : "sge";
+      emit(result + " = icmp " + predicate + " i32 " + left.operand + ", " +
+           right.operand);
+    } else if (left.type.kind == Type::Kind::Real &&
+               right.type.kind == Type::Kind::Real) {
+      const std::string predicate =
+          op == "<"    ? "olt"
+          : op == "<=" ? "ole"
+          : op == ">"  ? "ogt"
+                       : "oge";
+      emit(result + " = fcmp " + predicate + " double " + left.operand +
+           ", " + right.operand);
+    } else {
+      unsupported(ctx, "incompatible ordering operands");
+    }
     return IRValue{Type::logical(), result};
   }
 
@@ -572,6 +641,11 @@ class IRGenerator : public LangBaseVisitor {
       return IRValue{Type::integer(), "-2147483648"};
     IRValue operand = std::any_cast<IRValue>(visit(ctx->unaria()));
     if (ctx->MAIS()) return operand;
+    if (operand.type.kind == Type::Kind::Real) {
+      const std::string result = temp();
+      emit(result + " = fneg double " + operand.operand);
+      return IRValue{Type::real(), result};
+    }
     return checkedArithmetic("-", {Type::integer(), "0"}, operand, ctx);
   }
 
@@ -586,6 +660,15 @@ class IRGenerator : public LangBaseVisitor {
       const std::string text = ctx->INTEIRO_LITERAL()->getText();
       if (text == "2147483648") unsupported(ctx, "positive integer overflow");
       return IRValue{Type::integer(), text};
+    }
+    if (ctx->REAL_LITERAL()) {
+      double value = std::stod(ctx->REAL_LITERAL()->getText());
+      std::uint64_t bits = 0;
+      std::memcpy(&bits, &value, sizeof(bits));
+      std::ostringstream hex;
+      hex << "0x" << std::uppercase << std::hex << std::setw(16)
+          << std::setfill('0') << bits;
+      return IRValue{Type::real(), hex.str()};
     }
     if (ctx->VERDADEIRO()) return IRValue{Type::logical(), "1"};
     if (ctx->FALSO()) return IRValue{Type::logical(), "0"};

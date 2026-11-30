@@ -23,10 +23,13 @@ def compile_ir(source, executable):
 
     with tempfile.TemporaryDirectory() as directory:
         object_file = os.path.join(directory, "program.o")
+        runtime = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                               "runtime", "ms_runtime.c")
         with open(object_file, "wb") as stream:
             stream.write(machine.emit_object(module))
         subprocess.run(
-            [os.environ.get("CC", "cc"), object_file, "-o", executable],
+            [os.environ.get("CC", "cc"), object_file, runtime, "-lm",
+             "-o", executable],
             check=True,
         )
 
