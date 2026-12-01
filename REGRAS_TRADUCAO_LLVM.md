@@ -119,12 +119,14 @@ ou atribuição de campos, inclusive caminhos aninhados.
 Tarefas suportam assinaturas, parâmetros básicos e compostos, chamadas
 (incluindo recursão), retornos básicos ou `nada` e escopo local. Parâmetros
 compostos são passados por valor na ABI LLVM desta fatia.
+Globais possuem armazenamento estático, são inicializadas na ordem declarada
+antes do bloco `inicio` e ficam visíveis nas tarefas e no programa principal.
 `runtime/ms_runtime.c` fornece saída formatada para os tipos básicos.
 `tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
 `tests/run_llvm_tests.sh` verifica IR e executa exemplos aceitos e erros em
 execução.
 
 As demais regras acima descrevem o destino necessário, mas ainda não estão
-implementadas: em particular globais, chamadas de entrada, conversões e
-ordenação de texto. Até essas fatias serem adicionadas, o gerador rejeita esses
-programas em vez de produzir executáveis incompletos.
+implementadas: em particular chamadas de entrada, conversões e ordenação de
+texto. Até essas fatias serem adicionadas, o gerador rejeita esses programas
+em vez de produzir executáveis incompletos.

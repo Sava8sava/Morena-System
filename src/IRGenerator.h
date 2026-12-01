@@ -36,11 +36,13 @@ class IRGenerator : public LangBaseVisitor {
   std::string allocations;
   std::string body;
   std::string globals;
+  std::string globalDefinitions;
   std::string functions;
   std::vector<std::map<std::string, Variable>> scopes;
   std::vector<LoopLabels> loops;
   std::map<std::string, Type> recordTypes;
   std::map<std::string, FunctionInfo> functionTypes;
+  std::map<std::string, Variable> globalVariables;
   std::size_t temporary = 0;
   std::size_t label = 0;
   std::size_t stringId = 0;
@@ -206,6 +208,8 @@ class IRGenerator : public LangBaseVisitor {
       auto found = scope->find(name);
       if (found != scope->end()) return &found->second;
     }
+    auto global = globalVariables.find(name);
+    if (global != globalVariables.end()) return &global->second;
     return nullptr;
   }
 
@@ -235,6 +239,16 @@ class IRGenerator : public LangBaseVisitor {
   static std::string functionName(const std::string& name) {
     static constexpr char hex[] = "0123456789abcdef";
     std::string result = "@morena_fn_";
+    for (unsigned char byte : name) {
+      result += hex[byte >> 4];
+      result += hex[byte & 0x0f];
+    }
+    return result;
+  }
+
+  static std::string globalName(const std::string& name) {
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string result = "@morena_global_";
     for (unsigned char byte : name) {
       result += hex[byte >> 4];
       result += hex[byte & 0x0f];
@@ -660,8 +674,6 @@ class IRGenerator : public LangBaseVisitor {
 
  public:
   std::string generate(LangParser::ProgramaContext* program) {
-    if (!program->declaracaoGlobal().empty())
-      unsupported(program, "global declaration");
     for (auto* declaration : program->declaracaoRegistro()) {
       std::vector<std::pair<std::string, Type>> fields;
       for (auto* field : declaration->campo())
@@ -670,6 +682,14 @@ class IRGenerator : public LangBaseVisitor {
           Type::namedRecord(defineRecord(declaration->ID()->getText(),
                                          std::move(fields)));
       recordTypes.emplace(declaration->ID()->getText(), std::move(record));
+    }
+    for (auto* declaration : program->declaracaoGlobal()) {
+      const std::string name = declaration->ID()->getText();
+      Type type = typeOf(declaration->tipo());
+      const std::string address = globalName(name);
+      globalVariables.emplace(name, Variable{type, address});
+      globalDefinitions += address + " = global " + llvmType(type) + " " +
+                           defaultValue(type) + "\n";
     }
     for (auto* task : program->tarefa()) {
       FunctionInfo info;
@@ -682,6 +702,16 @@ class IRGenerator : public LangBaseVisitor {
     }
     for (auto* task : program->tarefa()) generateTask(task);
     enterScope();
+    for (auto* declaration : program->declaracaoGlobal()) {
+      Type type = typeOf(declaration->tipo());
+      IRValue initial{type, defaultValue(type)};
+      if (declaration->inicializadorGlobal())
+        initial = value(declaration->inicializadorGlobal()->expressao());
+      else if (type.kind == Type::Kind::Text)
+        initial = stringValue("");
+      emit("store " + llvmType(type) + " " + initial.operand + ", ptr " +
+           globalVariables.at(declaration->ID()->getText()).address);
+    }
     block(program->inicio()->bloco(), false);
     leaveScope();
 
@@ -744,7 +774,7 @@ class IRGenerator : public LangBaseVisitor {
         "  call void @exit(i32 1)\n"
         "  unreachable\n"
         "}\n";
-    return prelude + globals + functions +
+    return prelude + globalDefinitions + globals + functions +
            "define i32 @main() {\nentry:\n" + allocations + body +
            "  ret i32 0\n}\n";
   }
