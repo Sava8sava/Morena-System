@@ -28,20 +28,26 @@ class IRGenerator : public LangBaseVisitor {
     std::string test;
     std::string end;
   };
+  struct FunctionInfo {
+    Type result = Type::nothing();
+    std::vector<std::pair<std::string, Type>> parameters;
+  };
 
   std::string allocations;
   std::string body;
   std::string globals;
+  std::string functions;
   std::vector<std::map<std::string, Variable>> scopes;
   std::vector<LoopLabels> loops;
   std::map<std::string, Type> recordTypes;
+  std::map<std::string, FunctionInfo> functionTypes;
   std::size_t temporary = 0;
   std::size_t label = 0;
   std::size_t stringId = 0;
   bool terminated = false;
   std::string currentBlock = "entry";
 
-  // shortcut: real/composite/task lowering waits until its full runtime checks are added.
+  // shortcut: nested/composite aggregate access stays unsupported until all paths are lowered.
 
   [[noreturn]] static void unsupported(antlr4::ParserRuleContext* ctx,
                                        const std::string& feature) {
@@ -68,6 +74,7 @@ class IRGenerator : public LangBaseVisitor {
   }
 
   std::string llvmType(const Type& type) const {
+    if (type.kind == Type::Kind::Nothing) return "void";
     if (type.kind == Type::Kind::Integer) return "i32";
     if (type.kind == Type::Kind::Real) return "double";
     if (type.kind == Type::Kind::Logical) return "i1";
@@ -76,7 +83,7 @@ class IRGenerator : public LangBaseVisitor {
       return "[" + std::to_string(type.size) + " x " + llvmType(*type.element) +
              "]";
     if (type.kind == Type::Kind::Record) return "%struct." + type.record->name;
-    throw std::runtime_error("LLVM backend slice supports integer, logical, and text values");
+    throw std::runtime_error("LLVM backend encountered an unsupported type");
   }
 
   std::size_t recordFieldIndex(const Type& type, const std::string& name,
@@ -197,6 +204,48 @@ class IRGenerator : public LangBaseVisitor {
     if (op == "+") return "llvm.sadd.with.overflow.i32";
     if (op == "-") return "llvm.ssub.with.overflow.i32";
     return "llvm.smul.with.overflow.i32";
+  }
+
+  static std::string functionName(const std::string& name) {
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string result = "@morena_fn_";
+    for (unsigned char byte : name) {
+      result += hex[byte >> 4];
+      result += hex[byte & 0x0f];
+    }
+    return result;
+  }
+
+  IRValue callFunction(const std::string& name,
+                       const std::vector<IRValue>& arguments,
+                       antlr4::ParserRuleContext* ctx) {
+    auto found = functionTypes.find(name);
+    if (found == functionTypes.end()) unsupported(ctx, "unknown task call");
+    if (arguments.size() != found->second.parameters.size())
+      unsupported(ctx, "task call argument count");
+    std::string call = "call " + llvmType(found->second.result) + " " +
+                       functionName(name) + "(";
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+      if (i) call += ", ";
+      call += llvmType(found->second.parameters[i].second) + " " +
+              arguments[i].operand;
+    }
+    call += ")";
+    if (found->second.result.kind == Type::Kind::Nothing) {
+      emit(call);
+      return {Type::nothing(), ""};
+    }
+    const std::string result = temp();
+    emit(result + " = " + call);
+    return {found->second.result, result};
+  }
+
+  std::vector<IRValue> callArguments(LangParser::ChamadaContext* ctx) {
+    std::vector<IRValue> arguments;
+    if (ctx->argumentos())
+      for (auto* argument : ctx->argumentos()->expressao())
+        arguments.push_back(value(argument));
+    return arguments;
   }
 
   IRValue checkedArithmetic(const std::string& op, const IRValue& left,
@@ -440,23 +489,22 @@ class IRGenerator : public LangBaseVisitor {
     }
     if (auto* statement = dynamic_cast<LangParser::SentencaChamadaContext*>(ctx)) {
       auto* call = statement->chamada();
-      if (call->nomeChamada()->getText() != "mostrar")
-        unsupported(ctx, "native or user call");
-      std::vector<IRValue> args;
-      if (call->argumentos())
-        for (auto* arg : call->argumentos()->expressao()) args.push_back(value(arg));
-      emitPrint(args, ctx);
+      std::vector<IRValue> args = callArguments(call);
+      if (call->nomeChamada()->getText() == "mostrar")
+        emitPrint(args, ctx);
+      else
+        callFunction(call->nomeChamada()->getText(), args, ctx);
       return;
     }
     if (auto* statement =
             dynamic_cast<LangParser::SentencaDirecionamentoContext*>(ctx)) {
-      if (statement->chamada()->nomeChamada()->getText() != "mostrar")
-        unsupported(ctx, "forwarded call");
       std::vector<IRValue> args{value(statement->expressao())};
-      if (statement->chamada()->argumentos())
-        for (auto* arg : statement->chamada()->argumentos()->expressao())
-          args.push_back(value(arg));
-      emitPrint(args, ctx);
+      auto more = callArguments(statement->chamada());
+      args.insert(args.end(), more.begin(), more.end());
+      if (statement->chamada()->nomeChamada()->getText() == "mostrar")
+        emitPrint(args, ctx);
+      else
+        callFunction(statement->chamada()->nomeChamada()->getText(), args, ctx);
       return;
     }
     if (auto* statement =
@@ -506,6 +554,18 @@ class IRGenerator : public LangBaseVisitor {
       emit("br label %" + loops.back().test);
       return;
     }
+    if (auto* statement =
+            dynamic_cast<LangParser::SentencaDevolvaContext*>(ctx)) {
+      if (statement->expressao()) {
+        IRValue result = value(statement->expressao());
+        if (result.type.isComposite() || result.type.kind == Type::Kind::Nothing)
+          unsupported(ctx, "composite task return");
+        emit("ret " + llvmType(result.type) + " " + result.operand);
+      } else {
+        emit("ret void");
+      }
+      return;
+    }
     unsupported(ctx, "return statement or statement form");
   }
 
@@ -536,10 +596,65 @@ class IRGenerator : public LangBaseVisitor {
     unsupported(ctx, "real, vector, or record declaration");
   }
 
+  void generateTask(LangParser::TarefaContext* task) {
+    const std::string name = task->ID()->getText();
+    const FunctionInfo& info = functionTypes.at(name);
+    std::string parameters;
+    for (std::size_t i = 0; i < info.parameters.size(); ++i) {
+      if (i) parameters += ", ";
+      parameters += llvmType(info.parameters[i].second) + " %arg" +
+                    std::to_string(i);
+    }
+
+    const std::string savedAllocations = std::move(allocations);
+    const std::string savedBody = std::move(body);
+    const auto savedScopes = std::move(scopes);
+    const auto savedLoops = std::move(loops);
+    const std::size_t savedTemporary = temporary;
+    const std::size_t savedLabel = label;
+    const bool savedTerminated = terminated;
+    const std::string savedBlock = currentBlock;
+    allocations.clear();
+    body.clear();
+    scopes.clear();
+    loops.clear();
+    temporary = 0;
+    label = 0;
+    terminated = false;
+    currentBlock = "entry";
+    enterScope();
+
+    for (std::size_t i = 0; i < info.parameters.size(); ++i) {
+      const auto& [parameterName, type] = info.parameters[i];
+      declare(parameterName, type, task);
+      emit("store " + llvmType(type) + " %arg" + std::to_string(i) +
+           ", ptr " + find(parameterName)->address);
+    }
+    block(task->bloco(), false);
+    if (!terminated) {
+      if (info.result.kind == Type::Kind::Nothing)
+        emit("ret void");
+      else
+        emit("unreachable");
+    }
+    functions += "define " + llvmType(info.result) + " " + functionName(name) +
+                 "(" + parameters + ") {\nentry:\n" + allocations + body +
+                 "}\n";
+
+    allocations = savedAllocations;
+    body = savedBody;
+    scopes = std::move(savedScopes);
+    loops = savedLoops;
+    temporary = savedTemporary;
+    label = savedLabel;
+    terminated = savedTerminated;
+    currentBlock = savedBlock;
+  }
+
  public:
   std::string generate(LangParser::ProgramaContext* program) {
-    if (!program->declaracaoGlobal().empty() || !program->tarefa().empty())
-      unsupported(program, "global or task declaration");
+    if (!program->declaracaoGlobal().empty())
+      unsupported(program, "global declaration");
     for (auto* declaration : program->declaracaoRegistro()) {
       std::vector<std::pair<std::string, Type>> fields;
       for (auto* field : declaration->campo())
@@ -549,6 +664,16 @@ class IRGenerator : public LangBaseVisitor {
                                          std::move(fields)));
       recordTypes.emplace(declaration->ID()->getText(), std::move(record));
     }
+    for (auto* task : program->tarefa()) {
+      FunctionInfo info;
+      if (!task->tipoRetorno()->NADA()) info.result = typeOf(task->tipoRetorno()->tipo());
+      if (task->parametros())
+        for (auto* parameter : task->parametros()->parametro())
+          info.parameters.emplace_back(parameter->ID()->getText(),
+                                       typeOf(parameter->tipo()));
+      functionTypes.emplace(task->ID()->getText(), std::move(info));
+    }
+    for (auto* task : program->tarefa()) generateTask(task);
     enterScope();
     block(program->inicio()->bloco(), false);
     leaveScope();
@@ -612,7 +737,7 @@ class IRGenerator : public LangBaseVisitor {
         "  call void @exit(i32 1)\n"
         "  unreachable\n"
         "}\n";
-    return prelude + globals +
+    return prelude + globals + functions +
            "define i32 @main() {\nentry:\n" + allocations + body +
            "  ret i32 0\n}\n";
   }
@@ -834,6 +959,11 @@ class IRGenerator : public LangBaseVisitor {
         aggregate = inserted;
       }
       return IRValue{record, aggregate};
+    }
+    if (ctx->chamada()) {
+      auto* call = ctx->chamada();
+      return callFunction(call->nomeChamada()->getText(), callArguments(call),
+                          ctx);
     }
     if (ctx->vetorLiteral()) {
       const auto elements = ctx->vetorLiteral()->expressao();

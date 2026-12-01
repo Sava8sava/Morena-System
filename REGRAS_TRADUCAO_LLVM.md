@@ -115,13 +115,16 @@ lógicos eager e com curto-circuito; `mostrar`; e controle de fluxo (`quando`,
 básicos, literais, cópia, leitura e escrita indexada com checagem de limites.
 Registros locais também suportam definição de tipo, construção, cópia e acesso
 ou atribuição de campos básicos.
+Tarefas suportam assinaturas, parâmetros básicos e vetores, chamadas (incluindo
+recursão), retornos básicos ou `nada` e escopo local. Vetores de parâmetro são
+passados por valor na ABI LLVM desta fatia.
 `runtime/ms_runtime.c` fornece saída formatada para os tipos básicos.
 `tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
 `tests/run_llvm_tests.sh` verifica IR e executa exemplos aceitos e erros em
 execução.
 
 As demais regras acima descrevem o destino necessário, mas ainda não estão
-implementadas: em particular tarefas, chamadas de entrada, conversões, campos
+implementadas: em particular globais, chamadas de entrada, conversões, campos
 de registro compostos, vetores compostos e ordenação de texto. Até essas fatias
 serem adicionadas, o gerador rejeita esses programas em vez de produzir
 executáveis incompletos.
