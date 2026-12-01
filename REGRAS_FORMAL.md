@@ -74,5 +74,6 @@ As verificações semânticas são feitas após a análise sintática e seguem
 
 `src/semanticAnalyzer.h` implementa essas verificações sobre a árvore ANTLR.
 `tests/run_semantic_tests.sh` executa testes de aceitação e rejeição da análise.
-Esta etapa ainda não cobre a tradução para LLVM nem todas as verificações
-numéricas em tempo de compilação/execução.
+`src/IRGenerator.h`, `runtime/ms_runtime.c` e `src/main.cpp` conectam a análise à
+geração de LLVM IR, execução nativa e diagnósticos pela linha de comando.
+`README.md` documenta pré-requisitos, compilação, execução e exemplos por nível.
