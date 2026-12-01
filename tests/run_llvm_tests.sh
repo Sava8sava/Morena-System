@@ -49,7 +49,7 @@ for source in "$root"/tests/llvm/rejected_at_runtime/*.ms; do
   if [ -f "$root/tests/llvm/expected/$name.in" ]; then
     "$build_dir/$name" < "$root/tests/llvm/expected/$name.in" > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
   else
-    "$build_dir/$name" > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
+    "$build_dir/$name" < /dev/null > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
   fi
   if [ "$status" -ne 1 ] ||
      [ -s "$build_dir/$name.out" ] ||
