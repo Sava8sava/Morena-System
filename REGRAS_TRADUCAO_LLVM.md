@@ -17,11 +17,11 @@ ponteiros opacos (`ptr`). As regras seguem `MS_especificacao.pdf`.
 | retorno `nada` | `void` |
 
 Variáveis locais e parâmetros vivem em `alloca`; globais têm armazenamento
-estático e recebem seus inicializadores constantes na definição LLVM. Valores
-simples são passados por valor. Vetores e registros são passados por endereço,
-mas a chamada copia seu conteúdo para o parâmetro local mutável. Atribuições e
-inicializações de compostos copiam o valor completo; `fixo` é verificado antes
-da geração e nunca recebe um endereço gravável.
+estático e são inicializados, em ordem, no início de `main`, antes do bloco
+`inicio`. Valores simples e compostos são passados por valor na ABI interna do
+LLVM, e parâmetros compostos são copiados para armazenamento local mutável.
+Atribuições e inicializações de compostos copiam o valor completo; `fixo` é
+verificado antes da geração e nunca recebe um endereço gravável.
 
 ## Expressões, chamadas e destinos
 
@@ -125,7 +125,8 @@ As nativas de entrada, concatenação, tamanho, raiz e conversões usam o runtim
 em `runtime/ms_runtime.c`; `mostrar` e `texto(real)` compartilham formatação.
 `tools/ll2bin.py` valida o IR com llvmlite, gera objeto nativo e o linka com `cc`.
 `tests/run_llvm_tests.sh` verifica IR e executa exemplos aceitos e erros em
-execução.
+execução. `src/main.cpp` conecta parsing, análise semântica, geração de IR e
+linkedição; `tests/run_cli_tests.sh` testa esse fluxo de ponta a ponta.
 
 Ordenação de texto não faz parte da linguagem. O backend cobre as construções
 da especificação, com limites conhecidos de memória/recursos do processo.

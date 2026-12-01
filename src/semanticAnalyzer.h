@@ -1,13 +1,16 @@
 #pragma once
 
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <map>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "LangBaseVisitor.h"
@@ -21,8 +24,10 @@ struct SemanticError : std::runtime_error {
 };
 
 class SemanticAnalyzer : public LangBaseVisitor {
+  using Constant = std::variant<std::int32_t, double, bool, std::string>;
   SymbolTable symbols;
   std::map<std::string, Type> records;
+  std::map<std::string, Constant> globalConstants;
   std::vector<std::vector<std::string>> locals;
   std::string currentFunction;
   Type currentReturn = Type::nothing();
@@ -184,15 +189,20 @@ class SemanticAnalyzer : public LangBaseVisitor {
     const std::string name = id(ctx->ID());
     const Type declared = typeOf(ctx->tipo());
     const bool immutable = ctx->FIXO() != nullptr;
+    std::optional<Constant> constant;
     if (immutable && !ctx->inicializadorGlobal())
       fail(ctx, "constante global exige inicializador");
     if (ctx->inicializadorGlobal()) {
       if (!globalConstantExpression(ctx->inicializadorGlobal()->expressao()))
         fail(ctx->inicializadorGlobal(), "inicializador global deve ser constante");
+      constant = evaluate(ctx->inicializadorGlobal()->expressao());
       Type actual = expression(ctx->inicializadorGlobal()->expressao());
       if (actual != declared)
         fail(ctx, "tipos incompatíveis no inicializador global");
     }
+    if (immutable && ctx->inicializadorGlobal())
+      collectGlobalConstant(name, declared,
+                            ctx->inicializadorGlobal()->expressao());
     declareVariable(name, declared, immutable, true, false,
                     ctx->getStart()->getLine(), ctx);
   }
@@ -361,32 +371,509 @@ class SemanticAnalyzer : public LangBaseVisitor {
     return false;
   }
 
-  static std::optional<std::int64_t> constantInteger(
-      LangParser::ExpressaoContext* ctx) {
-    // shortcut: folds literal indices only; add expression folding with constant evaluation.
-    std::string text = ctx->getText();
-    while (text.size() >= 2 && text.front() == '(' && text.back() == ')')
-      text = text.substr(1, text.size() - 2);
-    std::size_t firstDigit =
-        !text.empty() && (text.front() == '-' || text.front() == '+') ? 1 : 0;
-    if (firstDigit == text.size()) return std::nullopt;
-    for (std::size_t i = firstDigit; i < text.size(); ++i)
-      if (text[i] < '0' || text[i] > '9') return std::nullopt;
-    try {
-      return std::stoll(text);
-    } catch (...) {
+  static std::string decodeText(const std::string& token) {
+    std::string result;
+    for (std::size_t i = 1; i + 1 < token.size(); ++i) {
+      if (token[i] != '\\') result += token[i];
+      else {
+        const char escape = token[++i];
+        result += escape == 'n' ? '\n' : escape == 't' ? '\t' : escape;
+      }
+    }
+    return result;
+  }
+
+  static std::optional<double> parseReal(const std::string& text) {
+    char* end = nullptr;
+    const double value = std::strtod(text.c_str(), &end);
+    if (end != text.c_str() + text.size() || !std::isfinite(value))
       return std::nullopt;
+    return value;
+  }
+
+  static std::string formatReal(double value) {
+    if (value == 0.0) return "0";
+    char shortest[64];
+    for (int precision = 1; precision <= 17; ++precision) {
+      std::snprintf(shortest, sizeof(shortest), "%.*g", precision, value);
+      if (std::strtod(shortest, nullptr) == value) break;
+    }
+    const std::string formatted(shortest);
+    const std::size_t exponentPosition = formatted.find_first_of("eE");
+    const int exponent = exponentPosition == std::string::npos
+                             ? 0
+                             : std::stoi(formatted.substr(exponentPosition + 1));
+    std::string mantissa = formatted.substr(0, exponentPosition);
+    const bool negative = !mantissa.empty() && mantissa.front() == '-';
+    if (negative) mantissa.erase(mantissa.begin());
+    const std::size_t decimal = mantissa.find('.');
+    int point = static_cast<int>(decimal == std::string::npos
+                                     ? mantissa.size()
+                                     : decimal) +
+                exponent;
+    std::string digits = mantissa;
+    if (decimal != std::string::npos) digits.erase(decimal, 1);
+    while (digits.size() > 1 && digits.front() == '0') {
+      digits.erase(digits.begin());
+      --point;
+    }
+    while (digits.size() > 1 && digits.back() == '0') digits.pop_back();
+
+    std::string result = negative ? "-" : "";
+    const double magnitude = std::fabs(value);
+    if (magnitude >= 1e-5 && magnitude < 1e16) {
+      if (point <= 0) {
+        result += "0." + std::string(static_cast<std::size_t>(-point), '0') +
+                  digits;
+      } else if (point >= static_cast<int>(digits.size())) {
+        result += digits +
+                  std::string(static_cast<std::size_t>(point - digits.size()), '0');
+      } else {
+        result += digits.substr(0, static_cast<std::size_t>(point)) + "." +
+                  digits.substr(static_cast<std::size_t>(point));
+      }
+    } else {
+      result += digits.substr(0, 1);
+      if (digits.size() > 1) result += "." + digits.substr(1);
+      const int scientificExponent = point - 1;
+      result += "e" + std::to_string(scientificExponent);
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::ExpressaoContext* ctx) {
+    return evaluate(ctx->ouExpressao());
+  }
+
+  std::optional<Constant> evaluate(LangParser::OuExpressaoContext* ctx) {
+    auto operands = ctx->eExpressao();
+    auto result = evaluate(operands[0]);
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      const auto* left = result ? std::get_if<bool>(&*result) : nullptr;
+      if (op == "ou_senao" && left && *left) {
+        result = true;
+        continue;
+      }
+      if (op == "ou_senao" && !left) {
+        result.reset();
+        continue;
+      }
+      auto right = evaluate(operands[i]);
+      if (!result || !right) {
+        result.reset();
+      } else if (left && std::holds_alternative<bool>(*right)) {
+        result = *left || std::get<bool>(*right);
+      } else {
+        result.reset();
+      }
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::EExpressaoContext* ctx) {
+    auto operands = ctx->igualdade();
+    auto result = evaluate(operands[0]);
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      const auto* left = result ? std::get_if<bool>(&*result) : nullptr;
+      if (op == "e_entao" && left && !*left) {
+        result = false;
+        continue;
+      }
+      if (op == "e_entao" && !left) {
+        result.reset();
+        continue;
+      }
+      auto right = evaluate(operands[i]);
+      if (!result || !right) {
+        result.reset();
+      } else if (left && std::holds_alternative<bool>(*right)) {
+        result = *left && std::get<bool>(*right);
+      } else {
+        result.reset();
+      }
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::IgualdadeContext* ctx) {
+    auto operands = ctx->comparacao();
+    auto left = evaluate(operands[0]);
+    if (operands.size() == 1) return left;
+    auto right = evaluate(operands[1]);
+    if (!left || !right || left->index() != right->index()) return std::nullopt;
+    bool equal = false;
+    if (auto* value = std::get_if<std::int32_t>(&*left))
+      equal = *value == std::get<std::int32_t>(*right);
+    else if (auto* value = std::get_if<double>(&*left))
+      equal = *value == std::get<double>(*right);
+    else if (auto* value = std::get_if<bool>(&*left))
+      equal = *value == std::get<bool>(*right);
+    else
+      equal = std::get<std::string>(*left) == std::get<std::string>(*right);
+    return Constant(ctx->IGUAL() ? equal : !equal);
+  }
+
+  std::optional<Constant> evaluate(LangParser::ComparacaoContext* ctx) {
+    auto operands = ctx->aditiva();
+    auto left = evaluate(operands[0]);
+    if (operands.size() == 1) return left;
+    auto right = evaluate(operands[1]);
+    if (!left || !right || left->index() != right->index())
+      return std::nullopt;
+    const std::string op = ctx->children[1]->getText();
+    bool result = false;
+    if (auto* value = std::get_if<std::int32_t>(&*left)) {
+      const auto other = std::get<std::int32_t>(*right);
+      result = op == "<" ? *value < other : op == "<=" ? *value <= other
+               : op == ">" ? *value > other : *value >= other;
+    } else if (auto* value = std::get_if<double>(&*left)) {
+      const auto other = std::get<double>(*right);
+      result = op == "<" ? *value < other : op == "<=" ? *value <= other
+               : op == ">" ? *value > other : *value >= other;
+    } else {
+      return std::nullopt;
+    }
+    return Constant(result);
+  }
+
+  std::optional<Constant> evaluate(LangParser::AditivaContext* ctx) {
+    auto operands = ctx->multiplicativa();
+    auto result = evaluate(operands[0]);
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      auto right = evaluate(operands[i]);
+      if (!result || !right) {
+        result.reset();
+        continue;
+      }
+      if (auto* left = std::get_if<std::int32_t>(&*result)) {
+        auto* rhs = std::get_if<std::int32_t>(&*right);
+        if (!rhs) {
+          result.reset();
+          continue;
+        }
+        const std::int64_t value = op == "+" ? std::int64_t(*left) + *rhs
+                                  : op == "-" ? std::int64_t(*left) - *rhs
+                                               : std::int64_t(*left) * *rhs;
+        if (value < INT32_MIN || value > INT32_MAX)
+          fail(ctx, "overflow inteiro em expressao constante");
+        result = static_cast<std::int32_t>(value);
+      } else if (auto* left = std::get_if<double>(&*result)) {
+        auto* rhs = std::get_if<double>(&*right);
+        if (!rhs) {
+          result.reset();
+          continue;
+        }
+        const double value = op == "+" ? *left + *rhs
+                             : op == "-" ? *left - *rhs
+                                          : *left * *rhs;
+        if (!std::isfinite(value))
+          fail(ctx, "resultado real nao finito em expressao constante");
+        result = value;
+      } else if (op == "+" && std::holds_alternative<std::string>(*result) &&
+                 std::holds_alternative<std::string>(*right)) {
+        result = std::get<std::string>(*result) + std::get<std::string>(*right);
+      } else {
+        result.reset();
+      }
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::MultiplicativaContext* ctx) {
+    auto operands = ctx->unaria();
+    auto result = evaluate(operands[0]);
+    for (std::size_t i = 1; i < operands.size(); ++i) {
+      const std::string op = ctx->children[2 * i - 1]->getText();
+      auto right = evaluate(operands[i]);
+      if (!result || !right) {
+        result.reset();
+        continue;
+      }
+      if (auto* left = std::get_if<std::int32_t>(&*result)) {
+        auto* rhs = std::get_if<std::int32_t>(&*right);
+        if (!rhs) {
+          result.reset();
+          continue;
+        }
+        if ((op == "/" || op == "%") && *rhs == 0)
+          fail(ctx, "divisao por zero em expressao constante");
+        if (*left == INT32_MIN && *rhs == -1) {
+          if (op == "/") fail(ctx, "overflow inteiro em expressao constante");
+          result = std::int32_t(0);
+        } else if (op == "/") {
+          result = static_cast<std::int32_t>(*left / *rhs);
+        } else if (op == "%") {
+          result = static_cast<std::int32_t>(*left % *rhs);
+        } else {
+          const std::int64_t value = std::int64_t(*left) * *rhs;
+          if (value < INT32_MIN || value > INT32_MAX)
+            fail(ctx, "overflow inteiro em expressao constante");
+          result = static_cast<std::int32_t>(value);
+        }
+      } else if (auto* left = std::get_if<double>(&*result)) {
+        auto* rhs = std::get_if<double>(&*right);
+        if (!rhs || op == "%") {
+          result.reset();
+          continue;
+        }
+        if (op == "/" && *rhs == 0.0)
+          fail(ctx, "divisao por zero em expressao constante");
+        const double value = op == "/" ? *left / *rhs : *left * *rhs;
+        if (!std::isfinite(value))
+          fail(ctx, "resultado real nao finito em expressao constante");
+        result = value;
+      } else {
+        result.reset();
+      }
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::UnariaContext* ctx) {
+    if (ctx->postfix()) return evaluate(ctx->postfix());
+    auto* nested = ctx->unaria();
+    if (ctx->MENOS() && nested->postfix() &&
+        nested->postfix()->primario()->INTEIRO_LITERAL() &&
+        nested->postfix()->primario()->INTEIRO_LITERAL()->getText() ==
+            "2147483648")
+      return Constant(INT32_MIN);
+    auto operand = evaluate(nested);
+    if (!operand) return std::nullopt;
+    if (ctx->NAO()) {
+      if (std::holds_alternative<bool>(*operand))
+        return Constant(!std::get<bool>(*operand));
+      return std::nullopt;
+    }
+    if (ctx->MAIS()) return operand;
+    if (auto* value = std::get_if<std::int32_t>(&*operand)) {
+      if (*value == INT32_MIN)
+        fail(ctx, "overflow inteiro em expressao constante");
+      return Constant(-*value);
+    }
+    if (auto* value = std::get_if<double>(&*operand)) {
+      const double negative = -*value;
+      if (!std::isfinite(negative))
+        fail(ctx, "resultado real nao finito em expressao constante");
+      return Constant(negative);
+    }
+    return std::nullopt;
+  }
+
+  std::optional<Constant> evaluate(LangParser::PostfixContext* ctx) {
+    auto globalValue = evaluateGlobalConstantPath(ctx);
+    if (globalValue) return globalValue;
+    auto result = evaluate(ctx->primario());
+    if (ctx->children.size() == 1) return result;
+    // Composite constant paths are still type-checked and runtime-safe; scalar
+    // arithmetic folding only needs direct global scalar constants here.
+    for (std::size_t i = 1; i < ctx->children.size();) {
+      auto* token = dynamic_cast<antlr4::tree::TerminalNode*>(ctx->children[i]);
+      if (token && token->getSymbol()->getType() == LangParser::ABRE_COLCHETE) {
+        auto* index = dynamic_cast<LangParser::ExpressaoContext*>(ctx->children[i + 1]);
+        (void)evaluate(index);
+        result.reset();
+        i += 3;
+      } else {
+        result.reset();
+        i += 2;
+      }
+    }
+    return result;
+  }
+
+  std::optional<Constant> evaluate(LangParser::PrimarioContext* ctx) {
+    if (ctx->INTEIRO_LITERAL()) {
+      try {
+        const auto value = std::stoull(ctx->INTEIRO_LITERAL()->getText());
+        if (value <= INT32_MAX) return Constant(static_cast<std::int32_t>(value));
+      } catch (...) {
+      }
+      return std::nullopt;
+    }
+    if (ctx->REAL_LITERAL()) {
+      auto value = parseReal(ctx->REAL_LITERAL()->getText());
+      if (value) return Constant(*value);
+      return std::nullopt;
+    }
+    if (ctx->TEXTO_LITERAL())
+      return Constant(decodeText(ctx->TEXTO_LITERAL()->getText()));
+    if (ctx->VERDADEIRO()) return Constant(true);
+    if (ctx->FALSO()) return Constant(false);
+    if (ctx->ID()) {
+      auto found = globalConstants.find(id(ctx->ID()));
+      if (found != globalConstants.end()) return found->second;
+      return std::nullopt;
+    }
+    if (ctx->vetorLiteral()) {
+      for (auto* element : ctx->vetorLiteral()->expressao()) (void)evaluate(element);
+      return std::nullopt;
+    }
+    if (ctx->construcaoRegistro()) {
+      for (auto* field : ctx->construcaoRegistro()->campoConstruido())
+        (void)evaluate(field->expressao());
+      return std::nullopt;
+    }
+    if (ctx->chamada()) {
+      auto* call = ctx->chamada();
+      const std::string name = call->nomeChamada()->getText();
+      std::vector<std::optional<Constant>> arguments;
+      if (call->argumentos())
+        for (auto* argument : call->argumentos()->expressao())
+          arguments.push_back(evaluate(argument));
+      if (arguments.size() != 1 || !arguments[0]) return std::nullopt;
+      Constant& value = *arguments[0];
+      if (name == "real") {
+        if (auto* integer = std::get_if<std::int32_t>(&value))
+          return Constant(static_cast<double>(*integer));
+        return value;
+      }
+      if (name == "inteiro") {
+        if (auto* integer = std::get_if<std::int32_t>(&value)) return value;
+        if (auto* real = std::get_if<double>(&value)) {
+          const double truncated = std::trunc(*real);
+          if (truncated < INT32_MIN || truncated > INT32_MAX)
+            fail(ctx, "conversao constante para inteiro fora do intervalo");
+          return Constant(static_cast<std::int32_t>(truncated));
+        }
+        return std::nullopt;
+      }
+      if (name == "logico" && std::holds_alternative<bool>(value)) return value;
+      if (name == "texto") {
+        if (auto* integer = std::get_if<std::int32_t>(&value))
+          return Constant(std::to_string(*integer));
+        if (auto* real = std::get_if<double>(&value))
+          return Constant(formatReal(*real));
+        if (auto* logical = std::get_if<bool>(&value))
+          return Constant(*logical ? "verdadeiro" : "falso");
+        if (std::holds_alternative<std::string>(value)) return value;
+      }
+      if (name == "raiz" && std::holds_alternative<double>(value)) {
+        const double real = std::get<double>(value);
+        if (real < 0.0) fail(ctx, "raiz de numero negativo em expressao constante");
+        return Constant(std::sqrt(real));
+      }
+      if (name == "tamanho" && std::holds_alternative<std::string>(value)) {
+        const std::string& text = std::get<std::string>(value);
+        std::int32_t count = 0;
+        for (unsigned char byte : text)
+          if ((byte & 0xc0) != 0x80) ++count;
+        return Constant(count);
+      }
+      return std::nullopt;
+    }
+    if (ctx->ABRE_PARENTESE()) return evaluate(ctx->expressao());
+    return std::nullopt;
+  }
+
+  LangParser::PrimarioContext* constantPrimary(
+      LangParser::ExpressaoContext* ctx) const {
+    auto* orExpression = ctx->ouExpressao();
+    if (orExpression->eExpressao().size() != 1) return nullptr;
+    auto* andExpression = orExpression->eExpressao(0);
+    if (andExpression->igualdade().size() != 1) return nullptr;
+    auto* equality = andExpression->igualdade(0);
+    if (equality->comparacao().size() != 1) return nullptr;
+    auto* comparison = equality->comparacao(0);
+    if (comparison->aditiva().size() != 1) return nullptr;
+    auto* additive = comparison->aditiva(0);
+    if (additive->multiplicativa().size() != 1) return nullptr;
+    auto* multiplicative = additive->multiplicativa(0);
+    if (multiplicative->unaria().size() != 1) return nullptr;
+    auto* unary = multiplicative->unaria(0);
+    if (!unary->postfix() || !unary->postfix()->expressao().empty() ||
+        !unary->postfix()->ACESSO_CAMPO().empty())
+      return nullptr;
+    auto* primary = unary->postfix()->primario();
+    return primary->ABRE_PARENTESE() ? constantPrimary(primary->expressao())
+                                      : primary;
+  }
+
+  void collectGlobalConstant(const std::string& name, const Type& type,
+                             LangParser::ExpressaoContext* expression) {
+    if (type.isBasic()) {
+      if (auto value = evaluate(expression)) globalConstants[name] = *value;
+      return;
+    }
+    auto* primary = constantPrimary(expression);
+    if (!primary) return;
+    if (primary->ID()) {
+      const std::string source = id(primary->ID());
+      std::vector<std::pair<std::string, Constant>> copied;
+      for (auto it = globalConstants.lower_bound(source);
+           it != globalConstants.end(); ++it) {
+        const std::string& key = it->first;
+        if (key != source && key.compare(0, source.size(), source) == 0 &&
+            (key[source.size()] == '.' || key[source.size()] == '['))
+          copied.emplace_back(name + key.substr(source.size()), it->second);
+      }
+      for (const auto& [key, value] : copied) globalConstants[key] = value;
+      return;
+    }
+    if (type.kind == Type::Kind::Vector && primary->vetorLiteral()) {
+      auto elements = primary->vetorLiteral()->expressao();
+      for (std::size_t i = 0; i < elements.size() && i < type.size; ++i)
+        collectGlobalConstant(name + "[" + std::to_string(i) + "]",
+                              *type.element, elements[i]);
+      return;
+    }
+    if (type.kind == Type::Kind::Record && primary->construcaoRegistro()) {
+      auto* construction = primary->construcaoRegistro();
+      for (auto* field : construction->campoConstruido()) {
+        const std::string fieldName = id(field->ID());
+        const Type* fieldType = type.field(fieldName);
+        if (fieldType)
+          collectGlobalConstant(name + "." + fieldName, *fieldType,
+                                field->expressao());
+      }
     }
   }
 
-  static void checkConstantIndex(const Type& vector,
-                                 LangParser::ExpressaoContext* ctx) {
+  std::optional<Constant> evaluateGlobalConstantPath(
+      LangParser::PostfixContext* ctx) {
+    auto* primary = ctx->primario();
+    if (!primary->ID() || ctx->children.size() == 1) return evaluate(primary);
+    std::string path = id(primary->ID());
+    std::size_t i = 1;
+    while (i < ctx->children.size()) {
+      auto* token = dynamic_cast<antlr4::tree::TerminalNode*>(ctx->children[i]);
+      if (token && token->getSymbol()->getType() == LangParser::ACESSO_CAMPO) {
+        path += "." + ctx->children[i + 1]->getText();
+        i += 2;
+      } else {
+        auto* indexContext =
+            dynamic_cast<LangParser::ExpressaoContext*>(ctx->children[i + 1]);
+        auto index = evaluate(indexContext);
+        if (!index || !std::holds_alternative<std::int32_t>(*index))
+          return std::nullopt;
+        path += "[" + std::to_string(std::get<std::int32_t>(*index)) + "]";
+        i += 3;
+      }
+    }
+    auto found = globalConstants.find(path);
+    return found == globalConstants.end() ? std::nullopt
+                                          : std::optional<Constant>(found->second);
+  }
+
+  std::optional<std::int64_t> constantInteger(
+      LangParser::ExpressaoContext* ctx) {
+    auto value = evaluate(ctx);
+    if (value && std::holds_alternative<std::int32_t>(*value))
+      return std::get<std::int32_t>(*value);
+    return std::nullopt;
+  }
+
+  void checkConstantIndex(const Type& vector,
+                          LangParser::ExpressaoContext* ctx) {
     auto index = constantInteger(ctx);
     if (index && (*index < 0 || static_cast<std::uint64_t>(*index) >= vector.size))
       fail(ctx, "índice constante fora dos limites do vetor");
   }
 
   Type expression(LangParser::ExpressaoContext* ctx) {
+    (void)evaluate(ctx);
     Type type = std::any_cast<Type>(ctx->accept(this));
     if (type.kind == Type::Kind::Nothing)
       fail(ctx, "tarefa nada não pode ser usada como expressão");
@@ -616,12 +1103,8 @@ class SemanticAnalyzer : public LangBaseVisitor {
       return Type::integer();
     }
     if (ctx->REAL_LITERAL()) {
-      try {
-        double value = std::stod(ctx->REAL_LITERAL()->getText());
-        if (!std::isfinite(value)) fail(ctx, "literal real fora do intervalo");
-      } catch (...) {
+      if (!parseReal(ctx->REAL_LITERAL()->getText()))
         fail(ctx, "literal real fora do intervalo");
-      }
       return Type::real();
     }
     if (ctx->TEXTO_LITERAL()) return Type::text();

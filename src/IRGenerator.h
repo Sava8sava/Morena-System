@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <iomanip>
@@ -48,8 +49,6 @@ class IRGenerator : public LangBaseVisitor {
   std::size_t stringId = 0;
   bool terminated = false;
   std::string currentBlock = "entry";
-
-  // shortcut: nested/composite aggregate access stays unsupported until all paths are lowered.
 
   [[noreturn]] static void unsupported(antlr4::ParserRuleContext* ctx,
                                        const std::string& feature) {
@@ -1081,7 +1080,8 @@ class IRGenerator : public LangBaseVisitor {
       return IRValue{Type::integer(), text};
     }
     if (ctx->REAL_LITERAL()) {
-      double value = std::stod(ctx->REAL_LITERAL()->getText());
+      const std::string literal = ctx->REAL_LITERAL()->getText();
+      double value = std::strtod(literal.c_str(), nullptr);
       std::uint64_t bits = 0;
       std::memcpy(&bits, &value, sizeof(bits));
       std::ostringstream hex;

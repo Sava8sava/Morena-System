@@ -1,4 +1,5 @@
 inicio {
-  inteiro(2147483648.0) => valor : inteiro;
+  ler_real() => entrada : real;
+  inteiro(entrada) => valor : inteiro;
   chame mostrar(valor);
 }

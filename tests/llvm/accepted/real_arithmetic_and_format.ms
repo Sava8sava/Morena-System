@@ -8,7 +8,8 @@ inicio {
   1.23e-5 => fracao_exponencial : real;
   1e15 => grande_decimal : real;
   1e16 => grande_cientifico : real;
+  1e-400 => subfluxo : real;
   chame mostrar(soma, media, zero_negativo, pequeno,
                 limite_decimal, fracao, fracao_exponencial,
-                grande_decimal, grande_cientifico);
+                grande_decimal, grande_cientifico, subfluxo);
 }

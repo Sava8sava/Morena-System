@@ -67,8 +67,11 @@ As verificações semânticas são feitas após a análise sintática e seguem
   declarado; tarefas com resultado precisam garantir retorno em todos os
   caminhos estruturais.
 - Cada variável ou constante local precisa ser lida. Parâmetros e globais são
-  dispensados dessa regra. Índices constantes diretamente literais são
-  verificados contra os limites do vetor.
+  dispensados dessa regra. Índices constantes avaliáveis são verificados contra
+  os limites do vetor.
+- Expressões constantes detectáveis são verificadas para overflow, divisão por
+  zero, resultados reais não finitos e raiz de negativo, inclusive em código
+  inalcançável; operandos pulados por curto-circuito não são avaliados.
 - Falhas de compilação reportam o primeiro erro encontrado com sua linha; o
   executável não deve ser gerado quando houver erro.
 
