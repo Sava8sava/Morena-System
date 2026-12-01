@@ -689,13 +689,30 @@ class IRGenerator : public LangBaseVisitor {
     unsupported(ctx, "return statement or statement form");
   }
 
-  static std::string defaultValue(const Type& type) {
+  std::string defaultValue(const Type& type) const {
     if (type.kind == Type::Kind::Integer || type.kind == Type::Kind::Logical)
       return "0";
     if (type.kind == Type::Kind::Real) return "0.0";
-    if (type.kind == Type::Kind::Vector) return "zeroinitializer";
-    if (type.kind == Type::Kind::Record) return "zeroinitializer";
-    return "null";
+    if (type.kind == Type::Kind::Text)
+      return "getelementptr inbounds ([1 x i8], ptr @.empty, i32 0, i32 0)";
+    if (type.kind == Type::Kind::Vector) {
+      std::string values = "[";
+      for (std::size_t i = 0; i < type.size; ++i) {
+        if (i) values += ", ";
+        values += llvmType(*type.element) + " " + defaultValue(*type.element);
+      }
+      return values + "]";
+    }
+    if (type.kind == Type::Kind::Record) {
+      std::string values = "{";
+      for (std::size_t i = 0; i < type.record->fields.size(); ++i) {
+        if (i) values += ", ";
+        const Type& field = type.record->fields[i].second;
+        values += llvmType(field) + " " + defaultValue(field);
+      }
+      return values + "}";
+    }
+    return "zeroinitializer";
   }
 
   Type typeOf(LangParser::TipoContext* ctx) {
@@ -814,7 +831,9 @@ class IRGenerator : public LangBaseVisitor {
     block(program->inicio()->bloco(), false);
     leaveScope();
 
-    std::string prelude = "source_filename = \"morena-system\"\n";
+    std::string prelude =
+        "source_filename = \"morena-system\"\n"
+        "@.empty = private unnamed_addr constant [1 x i8] c\"\\00\"\n";
     for (const auto& [name, type] : recordTypes) {
       prelude += "%struct." + name + " = type { ";
       for (std::size_t i = 0; i < type.record->fields.size(); ++i) {
