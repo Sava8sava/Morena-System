@@ -34,6 +34,7 @@ class IRGenerator : public LangBaseVisitor {
   std::string globals;
   std::vector<std::map<std::string, Variable>> scopes;
   std::vector<LoopLabels> loops;
+  std::map<std::string, Type> recordTypes;
   std::size_t temporary = 0;
   std::size_t label = 0;
   std::size_t stringId = 0;
@@ -66,7 +67,7 @@ class IRGenerator : public LangBaseVisitor {
     currentBlock = name;
   }
 
-  static std::string llvmType(const Type& type) {
+  std::string llvmType(const Type& type) const {
     if (type.kind == Type::Kind::Integer) return "i32";
     if (type.kind == Type::Kind::Real) return "double";
     if (type.kind == Type::Kind::Logical) return "i1";
@@ -74,7 +75,30 @@ class IRGenerator : public LangBaseVisitor {
     if (type.kind == Type::Kind::Vector)
       return "[" + std::to_string(type.size) + " x " + llvmType(*type.element) +
              "]";
+    if (type.kind == Type::Kind::Record) return "%struct." + type.record->name;
     throw std::runtime_error("LLVM backend slice supports integer, logical, and text values");
+  }
+
+  std::size_t recordFieldIndex(const Type& type, const std::string& name,
+                               antlr4::ParserRuleContext* ctx) const {
+    if (type.kind != Type::Kind::Record) unsupported(ctx, "field on non-record");
+    for (std::size_t i = 0; i < type.record->fields.size(); ++i)
+      if (type.record->fields[i].first == name) return i;
+    unsupported(ctx, "unknown record field");
+  }
+
+  std::string recordFieldAddress(const Variable& variable,
+                                 const std::string& field,
+                                 antlr4::ParserRuleContext* ctx) {
+    const std::size_t index = recordFieldIndex(variable.type, field, ctx);
+    const Type& fieldType = variable.type.record->fields[index].second;
+    if (!fieldType.isBasic())
+      unsupported(ctx, "composite record field");
+    const std::string address = temp();
+    emit(address + " = getelementptr inbounds " + llvmType(variable.type) +
+         ", ptr " + variable.address + ", i32 0, i32 " +
+         std::to_string(index));
+    return address;
   }
 
   std::string vectorElementAddress(const Variable& variable,
@@ -156,7 +180,8 @@ class IRGenerator : public LangBaseVisitor {
                antlr4::ParserRuleContext* ctx) {
     if (type.kind != Type::Kind::Integer && type.kind != Type::Kind::Real &&
         type.kind != Type::Kind::Logical && type.kind != Type::Kind::Text &&
-        !(type.kind == Type::Kind::Vector && type.element->isBasic()))
+        !(type.kind == Type::Kind::Vector && type.element->isBasic()) &&
+        type.kind != Type::Kind::Record)
       unsupported(ctx, "this value type");
     if (scopes.back().count(name)) unsupported(ctx, "duplicate local");
     std::string address = "%v" + std::to_string(temporary++);
@@ -385,11 +410,22 @@ class IRGenerator : public LangBaseVisitor {
       auto* assignment = statement->atribuicao();
       IRValue source = value(assignment->expressao());
       auto* destination = assignment->destino();
-      if (destination->ID().size() != 1)
-        unsupported(ctx, "field assignment");
+      if (destination->ID().size() > 2 ||
+          (destination->ID().size() == 2 &&
+           !destination->expressao().empty()) ||
+          destination->expressao().size() > 1)
+        unsupported(ctx, "nested or indexed field assignment");
       Variable* variable = find(destination->ID(0)->getText());
       if (!variable) unsupported(ctx, "unknown assignment target");
-      if (destination->expressao().empty()) {
+      if (destination->ID().size() == 2) {
+        std::string address =
+            recordFieldAddress(*variable, destination->ID(1)->getText(), ctx);
+        std::size_t fieldIndex =
+            recordFieldIndex(variable->type, destination->ID(1)->getText(), ctx);
+        const Type& fieldType = variable->type.record->fields[fieldIndex].second;
+        emit("store " + llvmType(fieldType) + " " + source.operand + ", ptr " +
+             address);
+      } else if (destination->expressao().empty()) {
         emit("store " + llvmType(variable->type) + " " + source.operand +
              ", ptr " + variable->address);
       } else if (destination->expressao().size() == 1) {
@@ -478,6 +514,7 @@ class IRGenerator : public LangBaseVisitor {
       return "0";
     if (type.kind == Type::Kind::Real) return "0.0";
     if (type.kind == Type::Kind::Vector) return "zeroinitializer";
+    if (type.kind == Type::Kind::Record) return "zeroinitializer";
     return "null";
   }
 
@@ -491,20 +528,41 @@ class IRGenerator : public LangBaseVisitor {
       return Type::vector(element,
                           std::stoul(ctx->INTEIRO_LITERAL()->getText()));
     }
+    if (ctx->ID()) {
+      auto found = recordTypes.find(ctx->ID()->getText());
+      if (found == recordTypes.end()) unsupported(ctx, "unknown record type");
+      return found->second;
+    }
     unsupported(ctx, "real, vector, or record declaration");
   }
 
  public:
   std::string generate(LangParser::ProgramaContext* program) {
-    if (!program->declaracaoRegistro().empty() ||
-        !program->declaracaoGlobal().empty() || !program->tarefa().empty())
-      unsupported(program, "global, record, or task declaration");
+    if (!program->declaracaoGlobal().empty() || !program->tarefa().empty())
+      unsupported(program, "global or task declaration");
+    for (auto* declaration : program->declaracaoRegistro()) {
+      std::vector<std::pair<std::string, Type>> fields;
+      for (auto* field : declaration->campo())
+        fields.emplace_back(field->ID()->getText(), typeOf(field->tipo()));
+      Type record =
+          Type::namedRecord(defineRecord(declaration->ID()->getText(),
+                                         std::move(fields)));
+      recordTypes.emplace(declaration->ID()->getText(), std::move(record));
+    }
     enterScope();
     block(program->inicio()->bloco(), false);
     leaveScope();
 
-    const std::string prelude =
-        "source_filename = \"morena-system\"\n"
+    std::string prelude = "source_filename = \"morena-system\"\n";
+    for (const auto& [name, type] : recordTypes) {
+      prelude += "%struct." + name + " = type { ";
+      for (std::size_t i = 0; i < type.record->fields.size(); ++i) {
+        if (i) prelude += ", ";
+        prelude += llvmType(type.record->fields[i].second);
+      }
+      prelude += " }\n";
+    }
+    prelude +=
         "@.overflow = private unnamed_addr constant [36 x i8] "
         "c\"erro de execucao: overflow inteiro\\0A\\00\"\n"
         "@.division_zero = private unnamed_addr constant [36 x i8] "
@@ -700,8 +758,21 @@ class IRGenerator : public LangBaseVisitor {
   }
 
   std::any visitPostfix(LangParser::PostfixContext* ctx) override {
-    if (!ctx->ACESSO_CAMPO().empty())
-      unsupported(ctx, "field access");
+    if (!ctx->ACESSO_CAMPO().empty()) {
+      if (ctx->ACESSO_CAMPO().size() != 1 || !ctx->primario()->ID() ||
+          !ctx->expressao().empty())
+        unsupported(ctx, "nested or indexed field access");
+      Variable* variable = find(ctx->primario()->ID()->getText());
+      if (!variable) unsupported(ctx, "unknown record variable");
+      const std::string field = ctx->ID(0)->getText();
+      const std::size_t index = recordFieldIndex(variable->type, field, ctx);
+      const Type& fieldType = variable->type.record->fields[index].second;
+      if (!fieldType.isBasic()) unsupported(ctx, "composite record field");
+      const std::string address = recordFieldAddress(*variable, field, ctx);
+      const std::string loaded = temp();
+      emit(loaded + " = load " + llvmType(fieldType) + ", ptr " + address);
+      return IRValue{fieldType, loaded};
+    }
     IRValue result = std::any_cast<IRValue>(visit(ctx->primario()));
     for (std::size_t i = 0; i < ctx->expressao().size(); ++i) {
       if (result.type.kind != Type::Kind::Vector)
@@ -739,6 +810,31 @@ class IRGenerator : public LangBaseVisitor {
     if (ctx->FALSO()) return IRValue{Type::logical(), "0"};
     if (ctx->TEXTO_LITERAL())
       return stringValue(decodeText(ctx->TEXTO_LITERAL()->getText()));
+    if (ctx->construcaoRegistro()) {
+      auto* construction = ctx->construcaoRegistro();
+      auto found = recordTypes.find(construction->ID()->getText());
+      if (found == recordTypes.end())
+        unsupported(ctx, "unknown record construction");
+      const Type& record = found->second;
+      std::string aggregate = "undef";
+      for (std::size_t i = 0; i < record.record->fields.size(); ++i) {
+        const auto& [fieldName, fieldType] = record.record->fields[i];
+        if (!fieldType.isBasic())
+          unsupported(ctx, "composite record field");
+        LangParser::ExpressaoContext* expression = nullptr;
+        for (auto* field : construction->campoConstruido())
+          if (field->ID()->getText() == fieldName)
+            expression = field->expressao();
+        if (!expression) unsupported(ctx, "missing record field");
+        IRValue value = this->value(expression);
+        const std::string inserted = temp();
+        emit(inserted + " = insertvalue " + llvmType(record) + " " + aggregate +
+             ", " + llvmType(fieldType) + " " + value.operand + ", " +
+             std::to_string(i));
+        aggregate = inserted;
+      }
+      return IRValue{record, aggregate};
+    }
     if (ctx->vetorLiteral()) {
       const auto elements = ctx->vetorLiteral()->expressao();
       if (elements.empty()) unsupported(ctx, "empty vector literal");
