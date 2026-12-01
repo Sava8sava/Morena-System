@@ -28,7 +28,11 @@ for source in "$root"/tests/llvm/accepted/*.ms; do
   name="${name%.ms}"
   "$build_dir/ir_test" < "$source" > "$build_dir/$name.ll"
   "$python" "$root/tools/ll2bin.py" "$build_dir/$name.ll" "$build_dir/$name"
-  "$build_dir/$name" > "$build_dir/$name.out"
+  if [ -f "$root/tests/llvm/expected/$name.in" ]; then
+    "$build_dir/$name" < "$root/tests/llvm/expected/$name.in" > "$build_dir/$name.out"
+  else
+    "$build_dir/$name" > "$build_dir/$name.out"
+  fi
   if ! diff -u "$root/tests/llvm/expected/$name.out" "$build_dir/$name.out"; then
     echo "FAIL: output mismatch for $name" >&2
     exit 1
@@ -42,7 +46,11 @@ for source in "$root"/tests/llvm/rejected_at_runtime/*.ms; do
   "$build_dir/ir_test" < "$source" > "$build_dir/$name.ll"
   "$python" "$root/tools/ll2bin.py" "$build_dir/$name.ll" "$build_dir/$name"
   status=0
-  "$build_dir/$name" > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
+  if [ -f "$root/tests/llvm/expected/$name.in" ]; then
+    "$build_dir/$name" < "$root/tests/llvm/expected/$name.in" > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
+  else
+    "$build_dir/$name" > "$build_dir/$name.out" 2> "$build_dir/$name.err" || status=$?
+  fi
   if [ "$status" -ne 1 ] ||
      [ -s "$build_dir/$name.out" ] ||
      ! diff -u "$root/tests/llvm/expected/$name.err" "$build_dir/$name.err"; then

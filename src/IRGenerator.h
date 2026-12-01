@@ -259,6 +259,98 @@ class IRGenerator : public LangBaseVisitor {
   IRValue callFunction(const std::string& name,
                        const std::vector<IRValue>& arguments,
                        antlr4::ParserRuleContext* ctx) {
+    auto unaryNative = [&]() -> const IRValue& {
+      if (arguments.size() != 1) unsupported(ctx, "native call arity");
+      return arguments[0];
+    };
+    if (name == "ler_inteiro" || name == "ler_real" || name == "ler_texto") {
+      if (!arguments.empty()) unsupported(ctx, "input native arguments");
+      const Type resultType = name == "ler_inteiro" ? Type::integer()
+                              : name == "ler_real" ? Type::real()
+                                                   : Type::text();
+      const std::string result = temp();
+      emit(result + " = call " + llvmType(resultType) + " @ms_read_" +
+           (name == "ler_inteiro" ? "integer"
+            : name == "ler_real" ? "real"
+                                 : "text") +
+           "()");
+      return {resultType, result};
+    }
+    if (name == "tamanho") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind != Type::Kind::Text)
+        unsupported(ctx, "tamanho argument");
+      const std::string result = temp();
+      emit(result + " = call i32 @ms_text_length(ptr " + argument.operand + ")");
+      return {Type::integer(), result};
+    }
+    if (name == "raiz") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind != Type::Kind::Real)
+        unsupported(ctx, "raiz argument");
+      const std::string negative = temp();
+      const std::string failed = newLabel("sqrt_negative");
+      const std::string ok = newLabel("sqrt_ok");
+      emit(negative + " = fcmp olt double " + argument.operand + ", 0.0");
+      emit("br i1 " + negative + ", label %" + failed + ", label %" + ok);
+      place(failed);
+      emit("call void @ms_negative_root()");
+      emit("unreachable");
+      place(ok);
+      const std::string result = temp();
+      emit(result + " = call double @llvm.sqrt.f64(double " + argument.operand +
+           ")");
+      checkFinite(result);
+      return {Type::real(), result};
+    }
+    if (name == "inteiro") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind == Type::Kind::Integer) return argument;
+      if (argument.type.kind != Type::Kind::Real)
+        unsupported(ctx, "inteiro conversion argument");
+      const std::string result = temp();
+      emit(result + " = call i32 @ms_real_to_integer(double " +
+           argument.operand + ")");
+      return {Type::integer(), result};
+    }
+    if (name == "real") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind == Type::Kind::Real) return argument;
+      if (argument.type.kind != Type::Kind::Integer)
+        unsupported(ctx, "real conversion argument");
+      const std::string result = temp();
+      emit(result + " = sitofp i32 " + argument.operand + " to double");
+      return {Type::real(), result};
+    }
+    if (name == "texto") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind == Type::Kind::Text) return argument;
+      std::string function;
+      std::string value = argument.operand;
+      std::string llvmArgumentType = llvmType(argument.type);
+      if (argument.type.kind == Type::Kind::Integer)
+        function = "@ms_integer_to_text";
+      else if (argument.type.kind == Type::Kind::Real)
+        function = "@ms_real_to_text";
+      else if (argument.type.kind == Type::Kind::Logical) {
+        function = "@ms_logical_to_text";
+        value = temp();
+        emit(value + " = zext i1 " + argument.operand + " to i32");
+        llvmArgumentType = "i32";
+      } else {
+        unsupported(ctx, "texto conversion argument");
+      }
+      const std::string result = temp();
+      emit(result + " = call ptr " + function + "(" + llvmArgumentType + " " +
+           value + ")");
+      return {Type::text(), result};
+    }
+    if (name == "logico") {
+      const IRValue& argument = unaryNative();
+      if (argument.type.kind != Type::Kind::Logical)
+        unsupported(ctx, "logico conversion argument");
+      return argument;
+    }
     auto found = functionTypes.find(name);
     if (found == functionTypes.end()) unsupported(ctx, "unknown task call");
     if (arguments.size() != found->second.parameters.size())
@@ -324,6 +416,13 @@ class IRGenerator : public LangBaseVisitor {
   IRValue binary(antlr4::ParserRuleContext* ctx,
                  const std::string& op, const IRValue& left,
                  const IRValue& right) {
+    if (op == "+" && left.type.kind == Type::Kind::Text &&
+        right.type.kind == Type::Kind::Text) {
+      const std::string result = temp();
+      emit(result + " = call ptr @ms_concat(ptr " + left.operand + ", ptr " +
+           right.operand + ")");
+      return {Type::text(), result};
+    }
     if (op == "+" || op == "-" || op == "*")
       return checkedArithmetic(op, left, right, ctx);
     if (left.type.kind == Type::Kind::Real &&
@@ -741,7 +840,18 @@ class IRGenerator : public LangBaseVisitor {
         "declare void @ms_show_text(ptr)\n"
         "declare void @ms_show_logical(i32)\n"
         "declare void @ms_show_end()\n"
+        "declare i32 @ms_read_integer()\n"
+        "declare double @ms_read_real()\n"
+        "declare ptr @ms_read_text()\n"
+        "declare i32 @ms_text_length(ptr)\n"
+        "declare i32 @ms_real_to_integer(double)\n"
+        "declare ptr @ms_integer_to_text(i32)\n"
+        "declare ptr @ms_real_to_text(double)\n"
+        "declare ptr @ms_logical_to_text(i32)\n"
+        "declare ptr @ms_concat(ptr, ptr)\n"
+        "declare void @ms_negative_root()\n"
         "declare double @llvm.fabs.f64(double)\n"
+        "declare double @llvm.sqrt.f64(double)\n"
         "declare void @exit(i32) noreturn\n"
         "declare { i32, i1 } @llvm.sadd.with.overflow.i32(i32, i32)\n"
         "declare { i32, i1 } @llvm.ssub.with.overflow.i32(i32, i32)\n"
