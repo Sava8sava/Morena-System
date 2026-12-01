@@ -48,8 +48,9 @@ O gerador está em `src/IRGenerator.h:23-1153`.
 
 ### IV. Manual de instalação, pré-requisitos e execução
 
-O manual está em `docs/README.md:9-61` (pré-requisitos, instalação, build e
-execução) e `docs/README.md:63-73` (exemplos válidos e inválidos).
+O manual está em `docs/README.md:9-44` (preparação do WSL, instalação, build e
+compilação de um arquivo arbitrário) e `docs/README.md:46-85` (execução, erros,
+exemplos e testes).
 
 ## d) Exemplos de nível iniciante
 

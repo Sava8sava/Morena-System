@@ -1,78 +1,83 @@
 # Morena System
 
-Compilador da linguagem Morena System, implementado em C++17, ANTLR4 e LLVM IR.
-O executável `morena` lê um programa `.ms` pela entrada padrão. Em caso de erro
-léxico, sintático ou semântico, imprime o primeiro diagnóstico na saída padrão,
-com a linha, termina com status diferente de zero e não cria executável. Em caso
-de sucesso, grava o executável nativo e imprime o LLVM IR na saída padrão.
+Compilador C++17 que lê o código Morena pela entrada padrão, gera um executável
+nativo e imprime o LLVM IR. Os comandos abaixo são para **Ubuntu no WSL**;
+execução nativa no Windows não é suportada.
 
-## Pré-requisitos
+## Preparar o WSL (uma vez)
 
-- CMake 3.16 ou superior e compilador C++17 (GCC ou Clang).
-- ANTLR4 C++ Runtime **4.13.2** e seus arquivos de configuração do CMake. Os
-  arquivos do parser já estão em `generated/`, então não é necessário instalar
-  o gerador ANTLR para compilar.
-- Python 3, `llvmlite` e um compilador C (`cc` ou GCC) para gerar e linkar o
-  executável.
+Abra o terminal Ubuntu/WSL e instale as ferramentas:
 
-Exemplo de instalação isolada do `llvmlite`:
+```bash
+sudo apt update
+sudo apt install -y build-essential cmake curl unzip python3 python3-venv
+```
+
+O runtime C++ do ANTLR precisa ser a versão 4.13.2. Baixe e instale essa versão:
+
+```bash
+mkdir -p ~/src/antlr4-runtime
+cd ~/src/antlr4-runtime
+curl -L https://www.antlr.org/download/antlr4-cpp-runtime-4.13.2-source.zip -o antlr.zip
+unzip -q antlr.zip
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr/local -DANTLR4_INSTALL=ON -DANTLR_BUILD_CPP_TESTS=OFF
+cmake --build build -j2
+sudo cmake --install build
+sudo ldconfig
+```
+
+`-S .` seleciona o runtime ANTLR extraído; `-B build` cria a pasta de build.
+`-DCMAKE_INSTALL_PREFIX=/usr/local` instala no local padrão do sistema,
+`-DANTLR4_INSTALL=ON` gera os arquivos de configuração usados pelo projeto e
+`-DANTLR_BUILD_CPP_TESTS=OFF` evita baixar dependências extras de teste.
+`-j2` limita a compilação a dois trabalhos paralelos.
+
+## Preparar o projeto
+
+Mantenha o projeto no sistema de arquivos do WSL (por exemplo, `~/Morena-System`)
+e, no terminal WSL, entre nessa pasta. Depois execute:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install llvmlite
-```
-
-`python3 -m venv .venv` executa o módulo padrão `venv` para criar o ambiente
-`.venv`; `.venv/bin/python -m pip install llvmlite` usa o Python desse ambiente
-para instalar a biblioteca sem alterar o Python do sistema. Defina `PYTHON` com
-esse mesmo caminho ao executar o compilador.
-
-## Compilar o compilador
-
-```bash
 cmake -S . -B build
 cmake --build build -j2
 ```
 
-O primeiro comando configura o projeto: `-S .` seleciona a pasta atual como
-código-fonte e `-B build` coloca os arquivos de compilação em `build/`. O
-segundo compila o alvo configurado; `-j2` permite até dois trabalhos em paralelo.
+Isso cria um ambiente Python local, instala `llvmlite` nele e compila o
+compilador. A configuração do CMake usa a pasta atual como código-fonte e
+`build/` para os arquivos de compilação.
 
-## Compilar e executar um programa Morena
+## Compilar qualquer arquivo `.ms`
+
+Na pasta do projeto, use o caminho do seu arquivo-fonte:
 
 ```bash
-PYTHON=.venv/bin/python ./build/morena -o ./programa < examples/advanced/success.ms
+PYTHON=.venv/bin/python ./build/morena -o ./programa < qualquercoisa.ms
 ./programa
 ```
 
-`PYTHON=.venv/bin/python` seleciona o interpretador que tem `llvmlite`.
-`-o ./programa` escolhe o caminho do executável gerado; sem `-o`, o padrão é
-`morena.out`. `< examples/advanced/success.ms` envia o arquivo-fonte pela
-entrada padrão, conforme a interface do compilador. O LLVM IR é impresso na
-saída padrão do primeiro comando. Se o programa exigir dados, forneça-os ao
-executável também pela entrada padrão:
+Troque `qualquercoisa.ms` pelo arquivo que deseja compilar; ele pode estar fora
+da pasta `examples/`, bastando informar o caminho, como
+`~/Documentos/qualquercoisa.ms`. Um arquivo no disco C: do Windows pode ser
+referenciado como `/mnt/c/Users/SEU_USUARIO/Documents/qualquercoisa.ms`.
+`-o ./programa` escolhe o nome do executável. Na primeira linha, `<` envia o
+código-fonte ao compilador pela entrada padrão; em caso de sucesso, o LLVM IR
+aparece no terminal.
+
+Se o programa Morena pedir dados durante a execução, forneça-os ao executável:
 
 ```bash
-PYTHON=.venv/bin/python ./build/morena -o ./programa < examples/beginner/success.ms
-./programa
+./programa < entrada.txt
 ```
 
-O caminho escolhido com `-o` é atualizado somente se a compilação e o link
-terminarem com sucesso.
+Erros léxicos, sintáticos e semânticos mostram a linha e não geram executável.
+O padrão sem `-o` é `morena.out`.
 
-## Exemplos de aceitação e erro
+## Exemplos e testes
 
-| Nível | Exemplo válido | Exemplo com erro |
-|---|---|---|
-| Iniciante: declaração, operadores, tipos e saída | `examples/beginner/success.ms` | `examples/beginner/error.ms` |
-| Intermediário: atribuição, condicional e repetição | `examples/intermediate/success.ms` | `examples/intermediate/error.ms` |
-| Avançado: globais, derivados, tarefas e escopos | `examples/advanced/success.ms` | `examples/advanced/error.ms` |
-
-Compile um exemplo inválido como qualquer outro. O compilador informa o tipo do
-erro e sua linha na saída padrão, retorna status diferente de zero e não gera o
-executável de saída.
-
-## Testes
+Os exemplos válidos e inválidos estão em `examples/beginner/`,
+`examples/intermediate/` e `examples/advanced/`. Para executar a suíte completa:
 
 ```bash
 tests/run_grammar_tests.sh
@@ -80,9 +85,3 @@ tests/run_semantic_tests.sh
 tests/run_llvm_tests.sh
 tests/run_cli_tests.sh
 ```
-
-Os scripts executam, respectivamente, regressões da gramática, validação
-semântica, validação/execução de LLVM IR e testes da interface de linha de
-comando. `tests/run_llvm_tests.sh` e `tests/run_cli_tests.sh` procuram por padrão
-`$HOME/.venvs/morena-system/bin/python`; defina `PYTHON` se `llvmlite` estiver
-instalado em outro interpretador.
