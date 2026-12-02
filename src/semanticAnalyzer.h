@@ -289,6 +289,17 @@ class SemanticAnalyzer : public LangBaseVisitor {
       Type declared = typeOf(decl->tipo());
       if (decl->FIXO() && !decl->expressao())
         fail(decl, "constante local exige inicializador");
+      if (decl->expressao() && declared.kind == Type::Kind::Vector) {
+        auto* primary = constantPrimary(decl->expressao());
+        if (primary && primary->vetorLiteral()) {
+          const auto actualSize = primary->vetorLiteral()->expressao().size();
+          if (actualSize != declared.size)
+            fail(decl, "erro de vetor: tamanho declarado " +
+                           std::to_string(declared.size) + ", mas o literal "
+                           "contém " + std::to_string(actualSize) +
+                           " elementos");
+        }
+      }
       if (decl->expressao() && initial != declared)
         fail(decl, "tipos incompatíveis no inicializador local");
       declareVariable(name, declared, decl->FIXO() != nullptr, false, false,

@@ -41,3 +41,15 @@ for source in "$root"/tests/semantic/rejected/*.ms; do
     exit 1
   fi
 done
+
+status=0
+vector_diagnostic="$("$build_dir/semantic_test" \
+  < "$root/tests/semantic/rejected/vector_initializer_size_mismatch.ms" 2>&1)" ||
+  status=$?
+if [ "$status" -ne 1 ] ||
+   [[ "$vector_diagnostic" != *"erro de vetor: tamanho declarado 4, mas o literal contém 3 elementos"* ]]; then
+  echo "FAIL: expected a vector-size diagnostic" >&2
+  echo "$vector_diagnostic" >&2
+  exit 1
+fi
+echo "ok vector-size diagnostic"
